@@ -42,6 +42,11 @@ nav button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 {
 // Blender 座標 (x,y,z) → three (x,z,-y)
 const B=(x,y,z)=>new THREE.Vector3(x,z,-y);
@@ -70,13 +75,19 @@ scene.background=new THREE.Color(dark?0x1e1a16:0xefe7dc);
 const cam=new THREE.PerspectiveCamera(45,1,0.05,200);
 const ctl=new OrbitControls(cam,renderer.domElement);
 ctl.enableDamping=true;ctl.maxPolarAngle=Math.PI*0.49;ctl.minDistance=0.6;ctl.maxDistance=25;
-scene.add(new THREE.HemisphereLight(0xfff6ea,0xb8a690,1.6));
-const sun=new THREE.DirectionalLight(0xfff1dc,2.2);
+const pm=new THREE.PMREMGenerator(renderer);
+scene.environment=pm.fromScene(new RoomEnvironment(),0.04).texture;scene.environmentIntensity=0.55;
+scene.add(new THREE.HemisphereLight(0xfff6ea,0xb8a690,0.9));
+const sun=new THREE.DirectionalLight(0xfff1dc,2.0);
 sun.position.copy(B(-3,-2,9));sun.target.position.copy(B(2,4.5,0));
-sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+sun.castShadow=true;sun.shadow.mapSize.set(4096,4096);sun.shadow.radius=4;sun.shadow.normalBias=0.02;
 Object.assign(sun.shadow.camera,{left:-8,right:8,top:8,bottom:-8,near:1,far:30});sun.shadow.bias=-0.0005;
 scene.add(sun,sun.target);
-function size(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()}
+const hq=innerWidth>=900&&!/Mobi|Android/i.test(navigator.userAgent);
+let composer=null,ao=null;
+if(hq){composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,cam));
+ ao=new GTAOPass(scene,cam,innerWidth,innerHeight);ao.updateGtaoMaterial({radius:0.35,distanceExponent:1.5,thickness:1,scale:1.2});ao.blendIntensity=0.85;composer.addPass(ao);composer.addPass(new OutputPass());}
+function size(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();if(composer){composer.setSize(w,h)}}
 addEventListener('resize',size);size();
 // 飛行
 let fly=null;
@@ -103,6 +114,19 @@ addEventListener('keydown',e=>{
 });
 addEventListener('hashchange',()=>pick(location.hash.slice(1)));
 pick(location.hash.slice(1)||'all',true);
+
+function cv(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=renderer.capabilities.getMaxAnisotropy();return t}
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+function grainLines(g,x,y,w,h,vertical,n,a){for(let i=0;i<n;i++){g.strokeStyle=`rgba(90,60,30,${a*(0.3+rnd())})`;g.lineWidth=0.6+rnd()*1.6;g.beginPath();const o=rnd()*(vertical?w:h);for(let k=0;k<=24;k++){const t=k/24*(vertical?h:w),wob=Math.sin(t*0.02+i)*3+Math.sin(t*0.07+i*3)*1.2;vertical?(k?g.lineTo(x+o+wob,y+t):g.moveTo(x+o+wob,y+t)):(k?g.lineTo(x+t,y+o+wob):g.moveTo(x+t,y+o+wob))}g.stroke()}}
+// 1024px = 1.2m 木地板，18cm 寬長條
+const oak=cv(1024,1024,(g,W,H)=>{const pw=Math.round(W*0.18/1.2);for(let y=0;y<H;y+=pw){let x=-rnd()*W;while(x<W){const L=W*(0.6+rnd()*0.5),l=94+rnd()*8;g.fillStyle=`hsl(32,${28+rnd()*10}%,${l}%)`;g.fillRect(x,y,L,pw);grainLines(g,x,y,L,pw,false,14,0.12);g.fillStyle='rgba(80,55,30,.35)';g.fillRect(x,y,2,pw);x+=L}g.fillStyle='rgba(80,55,30,.3)';g.fillRect(0,y,W,1.5)}});
+const wood=cv(512,512,(g,W,H)=>{g.fillStyle='#fbf6ef';g.fillRect(0,0,W,H);grainLines(g,0,0,W,H,true,60,0.10)});
+const tile=(tw,th,base)=>cv(512,512,(g,W,H)=>{g.fillStyle=base;g.fillRect(0,0,W,H);for(let i=0;i<900;i++){g.fillStyle=`rgba(0,0,0,${rnd()*0.025})`;g.fillRect(rnd()*W,rnd()*H,2+rnd()*6,2+rnd()*6)}g.fillStyle='rgba(120,110,100,.55)';g.fillRect(0,0,W,3);g.fillRect(0,0,3,H)});
+const TEX={'地板_淺橡木':{map:oak,size:[1.2,1.2],rough:0.42},'木作_淺木紋':{map:wood,size:[0.6,0.6],rough:0.55},'房門_淺木':{map:wood,size:[0.6,0.6],rough:0.55},'浴櫃木紋':{map:wood,size:[0.6,0.6],rough:0.5},
+ '浴室壁磚':{map:tile(1,1,'#ffffff'),size:[0.6,0.3],rough:0.25},'浴室磚_米白':{map:tile(1,1,'#ffffff'),size:[0.6,0.6],rough:0.3},'陽台地坪':{map:tile(1,1,'#ffffff'),size:[0.3,0.3],rough:0.6}};
+function boxUV(mesh,size){const g=mesh.geometry,pos=g.attributes.position,nor=g.attributes.normal;if(!nor)return;mesh.updateWorldMatrix(true,false);const m=mesh.matrixWorld,nm=new THREE.Matrix3().getNormalMatrix(m),v=new THREE.Vector3(),n=new THREE.Vector3(),uv=new Float32Array(pos.count*2);
+ for(let i=0;i<pos.count;i++){v.fromBufferAttribute(pos,i).applyMatrix4(m);n.fromBufferAttribute(nor,i).applyMatrix3(nm);const ax=Math.abs(n.x),ay=Math.abs(n.y),az=Math.abs(n.z);let a,b;if(ay>=ax&&ay>=az){a=v.x;b=v.z}else if(ax>=az){a=v.z;b=v.y}else{a=v.x;b=v.y}uv[i*2]=a/size[0];uv[i*2+1]=b/size[1]}
+ g.setAttribute('uv',new THREE.BufferAttribute(uv,2))}
 // 載入模型
 const bin=Uint8Array.from(atob(window.HOUSE_GLB||''),c=>c.charCodeAt(0)).buffer;
 new GLTFLoader().parse(bin,'',g=>{
@@ -110,9 +134,15 @@ new GLTFLoader().parse(bin,'',g=>{
     if(!o.isMesh)return;
     o.castShadow=true;o.receiveShadow=true;
     const ms=Array.isArray(o.material)?o.material:[o.material];
+    let uvDone=false;
     for(const m of ms){
-      if(/玻璃|glass/i.test(m.name)){m.transparent=true;m.opacity=Math.min(m.opacity,0.25);m.depthWrite=false;o.castShadow=false}
-      if(/燈/.test(m.name)&&m.emissive){m.emissive.set(0xffd9a8);m.emissiveIntensity=2}
+      const t=TEX[m.name];
+      if(t){if(!uvDone){boxUV(o,t.size);uvDone=true}m.map=t.map;m.roughness=t.rough;m.metalness=0;m.needsUpdate=true}
+      if(/玻璃|glass/i.test(m.name)&&!/冰箱|黑/.test(m.name)){m.transparent=true;m.opacity=Math.min(m.opacity,0.22);m.depthWrite=false;m.roughness=0.05;o.castShadow=false}
+      if(/鍍鉻|不鏽鋼|鏡面|香檳金|水管/.test(m.name)){m.metalness=1;m.roughness=/不鏽鋼/.test(m.name)?0.3:0.08}
+      if(/燈/.test(m.name)&&m.emissive){m.emissive.set(0xffd9a8);m.emissiveIntensity=2.5;o.castShadow=false}
+      if(/紗簾/.test(m.name)){m.transparent=true;m.opacity=0.7;m.side=THREE.DoubleSide;o.castShadow=false}
+      if(/牆面|乳白漆|烤漆/.test(m.name)){m.roughness=0.85;m.metalness=0}
     }
   });
   scene.add(g.scene);
@@ -125,7 +155,7 @@ renderer.setAnimationLoop(now=>{
     ctl.target.lerpVectors(fly.fromT,fly.toT,e);cam.position.lerpVectors(fly.fromC,fly.toC,e);
     if(k>=1)fly=null;
   }
-  ctl.update();renderer.render(scene,cam);
+  ctl.update();composer?composer.render():renderer.render(scene,cam);
 });
 }
 </script>
