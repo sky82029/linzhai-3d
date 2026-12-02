@@ -3,39 +3,157 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>林宅 3D 導覽</title>
+<title>新莊家宅 3D 導覽</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,400&family=Noto+Sans+TC:wght@300;400;500&family=Noto+Serif+TC:wght@500;700&display=swap" rel="stylesheet">
 <style>
-/* VOICE: 溫暖、安靜，像拿著樣品屋的導覽卡
-   IDEA: 建案接待中心的模型桌 — 從上方俯看整間房子，點房名就飛過去
-   PICTURE: 全螢幕 3D 模型本身
-   COLOUR and TYPE: 奶茶米色地、深咖啡字、淺木紋強調；Noto Sans TC
-   LAYOUT: 模型滿版，底部一列房間按鈕（手機可橫滑），左上小標題 */
-:root{color-scheme:light dark;--bg:light-dark(#efe7dc,#1e1a16);--ink:light-dark(#3a2d22,#efe6da);--chip:light-dark(#fbf7f1,#2c2620);--acc:#b98a5a;--line:light-dark(#d9ccbb,#463c32)}
+/* VOICE: 安靜、溫潤，像建案接待中心的樣品屋導覽卡
+   COLOUR: 奶茶米地、深可可字、焦糖木色強調
+   TYPE: 標題 Noto Serif TC（明體）＋ Cormorant Garamond 英文眉標；介面 Noto Sans TC 細字、寬字距 */
+:root{color-scheme:light dark;
+ --bg:light-dark(#efe7dc,#1c1815);--ink:light-dark(#3b2e24,#efe6da);--soft:light-dark(#7d6a5a,#b7a796);
+ --glass:light-dark(rgba(251,247,241,.78),rgba(38,32,27,.72));--line:light-dark(rgba(59,46,36,.16),rgba(239,230,218,.16));
+ --acc:light-dark(#a8743f,#d3a26e)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans TC",system-ui,sans-serif;overflow:hidden}
+body{margin:0;background:var(--bg);color:var(--ink);font:300 15px/1.6 "Noto Sans TC",system-ui,sans-serif;letter-spacing:.04em;overflow:hidden;-webkit-font-smoothing:antialiased}
 #view{position:fixed;inset:0;touch-action:none}
-header{position:fixed;top:0;left:0;padding:16px 20px;pointer-events:none}
-h1{margin:0;font-size:22px;line-height:1.1;font-weight:700}
-header p{margin:4px 0 0;font-size:13px;opacity:.75}
-nav{position:fixed;left:0;right:0;bottom:0;padding:12px max(4vw,12px) calc(12px + env(safe-area-inset-bottom));display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;background:linear-gradient(transparent,color-mix(in srgb,var(--bg) 92%,transparent) 35%)}
-nav button{flex:none;scroll-snap-align:start;min-height:44px;padding:0 18px;border-radius:22px;border:1px solid var(--line);background:var(--chip);color:var(--ink);font:inherit;font-size:15px;cursor:pointer}
-nav button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
-nav button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-#load{position:fixed;inset:0;display:grid;place-items:center;font-size:15px;pointer-events:none}
-#hint{position:fixed;top:16px;right:16px;font-size:12px;opacity:.7;text-align:right;max-width:46vw}
-@media(max-width:600px){h1{font-size:19px}#hint{display:none}}
+.glass{background:var(--glass);backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);border:1px solid var(--line)}
+header{position:fixed;top:20px;left:20px;padding:18px 22px 16px;border-radius:4px;pointer-events:none;max-width:calc(100vw - 40px)}
+.eyebrow{font:italic 400 13px/1 "Cormorant Garamond",serif;letter-spacing:.32em;text-transform:uppercase;color:var(--acc)}
+h1{margin:10px 0 0;font:700 28px/1.15 "Noto Serif TC",serif;letter-spacing:.14em}
+h1 span{display:block;margin-top:6px;font:500 14px/1 "Noto Serif TC",serif;letter-spacing:.42em;color:var(--soft)}
+header hr{width:36px;margin:14px 0 10px;border:0;border-top:1px solid var(--acc)}
+header p{margin:0;font-size:12.5px;color:var(--soft);letter-spacing:.12em}
+#tools{position:fixed;top:20px;right:20px;display:flex;gap:2px;padding:4px;border-radius:4px}
+#tools button{border:0;background:none;color:var(--ink);font:400 13px/1 "Noto Sans TC",sans-serif;letter-spacing:.2em;padding:11px 14px;min-height:40px;cursor:pointer;border-radius:3px}
+#tools button:hover{background:var(--line)}
+#tools button:focus-visible,nav button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:0;padding:6px;border-radius:999px;max-width:calc(100vw - 24px);overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;box-shadow:0 10px 30px -12px rgba(40,28,18,.28)}
+nav::-webkit-scrollbar{display:none}
+nav.more{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 48px),transparent)}
+nav.less{-webkit-mask-image:linear-gradient(270deg,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(270deg,#000 calc(100% - 48px),transparent)}
+nav.more.less{-webkit-mask-image:linear-gradient(90deg,transparent,#000 48px,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(90deg,transparent,#000 48px,#000 calc(100% - 48px),transparent)}
+@media(max-width:760px){nav .grp{display:none}nav button{padding:0 9px;font-size:13px}}
+
+#ind{position:absolute;top:6px;bottom:6px;left:0;width:0;border-radius:999px;background:var(--ink);transition:transform .45s cubic-bezier(.2,.8,.2,1),width .45s cubic-bezier(.2,.8,.2,1);z-index:0;pointer-events:none}
+nav button{position:relative;z-index:1;flex:none;scroll-snap-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:50px;padding:0 11px;border:0;border-radius:999px;background:none;color:var(--ink);font:400 14px/1 "Noto Sans TC",sans-serif;letter-spacing:.08em;white-space:nowrap;cursor:pointer;transition:color .3s}
+nav button i{font:italic 500 11px/1 "Cormorant Garamond",serif;letter-spacing:.12em;color:var(--soft);transition:color .3s}
+nav button:hover:not([aria-pressed=true]){color:var(--acc)}
+nav button[aria-pressed=true]{color:var(--bg)}
+nav button[aria-pressed=true] i{color:var(--acc)}
+nav .sep{flex:none;width:1px;height:22px;margin:0 4px;background:var(--line)}
+nav .grp{flex:none;align-self:center;padding:0 6px 0 6px;font:italic 400 11px/1.3 "Cormorant Garamond",serif;letter-spacing:.24em;text-transform:uppercase;color:var(--acc);writing-mode:vertical-rl;transform:rotate(180deg)}
+@media(prefers-reduced-motion:reduce){#ind{transition:none}}
+#clock{position:fixed;top:84px;right:20px;width:248px;padding:14px 16px 12px;border-radius:4px}
+#clock .row{display:flex;align-items:baseline;gap:10px}
+#clock .lbl{font:italic 400 13px/1 "Cormorant Garamond",serif;letter-spacing:.28em;text-transform:uppercase;color:var(--acc)}
+#clock output{font:500 22px/1 "Cormorant Garamond",serif;letter-spacing:.06em}
+#play{width:30px;height:30px;margin-left:2px;border:1px solid var(--line);border-radius:50%;background:none;color:var(--acc);font-size:11px;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0 0 0 2px}
+#play[aria-pressed=true]{padding:0;background:var(--acc);color:var(--bg);border-color:var(--acc)}
+#play:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#tstate{margin-left:auto;font-size:12px;letter-spacing:.2em;color:var(--soft)}
+#tslider{width:100%;margin:12px 0 10px;accent-color:var(--acc)}
+#clock .seg{gap:2px}
+#clock .seg button{flex:1;border:0;background:none;color:var(--ink);font:400 12px/1 "Noto Sans TC",sans-serif;letter-spacing:.14em;padding:9px 0;min-height:34px;border-radius:3px;cursor:pointer}
+#clock .seg button:hover{background:var(--line)}
+#clock .seg button[aria-pressed=true]{color:var(--acc);box-shadow:inset 0 -1px 0 var(--acc)}
+#clock button:focus-visible,#tslider:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#toast{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translate(-50%,8px);padding:9px 18px;border-radius:3px;font:400 13px/1.4 "Noto Sans TC",sans-serif;letter-spacing:.2em;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;white-space:nowrap}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#toast b{font-weight:500;color:var(--acc);margin-right:10px}
+#load{position:fixed;inset:0;display:grid;place-items:center;font:500 14px/1 "Noto Serif TC",serif;letter-spacing:.4em;color:var(--soft);pointer-events:none}
+@media(max-width:640px){#clock{top:auto;bottom:calc(128px + env(safe-area-inset-bottom));right:12px;width:220px;padding:10px 12px}header{top:12px;left:12px;padding:14px 16px 12px}h1{font-size:22px}h1 span{font-size:12px}header hr{margin:10px 0 8px}#tools{top:auto;bottom:calc(76px + env(safe-area-inset-bottom));right:12px}#tools button{padding:10px 10px;letter-spacing:.12em}#toast{bottom:calc(252px + env(safe-area-inset-bottom))}}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+#tools{gap:2px}
+#tools button{display:flex;align-items:center;gap:7px}
+#tools .ic{font-size:13px;color:var(--acc);width:14px;text-align:center}
+#tools button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#tools button[aria-pressed=true] .ic{color:var(--acc)}
+#helpBtn{padding:11px 13px!important}
+#clock[hidden]{display:none}
+/* 平面圖 */
+#map{position:fixed;left:20px;bottom:calc(18px + env(safe-area-inset-bottom));width:176px;padding:10px 12px 12px;border-radius:4px}
+#mapHead{display:flex;align-items:baseline;gap:8px;width:100%;border:0;background:none;color:var(--ink);font:400 12px/1 "Noto Sans TC",sans-serif;letter-spacing:.2em;padding:2px 0 8px;cursor:pointer}
+#mapHead .lbl{font:italic 400 12px/1 "Cormorant Garamond",serif;letter-spacing:.28em;text-transform:uppercase;color:var(--acc)}
+#map.small svg{display:none}#map.small #mapHead{padding-bottom:2px}
+#mapSvg{display:block;width:100%;height:auto;overflow:visible}
+#mapSvg .rm{fill:var(--bg);stroke:var(--line);stroke-width:.03;cursor:pointer;transition:fill .3s}
+#mapSvg .rm:hover{fill:color-mix(in srgb,var(--acc) 18%,var(--bg))}
+#mapSvg .rm.on{fill:color-mix(in srgb,var(--acc) 32%,var(--bg))}
+#mapSvg .hall{fill:var(--bg);stroke:var(--line);stroke-width:.03}
+#mapSvg text{font:400 .34px "Noto Sans TC",sans-serif;fill:var(--soft);pointer-events:none;text-anchor:middle;dominant-baseline:middle;letter-spacing:.02px}
+#mapSvg .rm.on+text{fill:var(--ink)}
+#mapSvg .rm:focus-visible{outline:none;stroke:var(--acc);stroke-width:.08}
+#me circle{fill:var(--acc);stroke:var(--bg);stroke-width:.06}
+#me path{fill:var(--acc);opacity:.28}
+#mapSvg .north{fill:var(--acc);font:italic 500 .42px "Cormorant Garamond",serif}
+/* 空間介紹卡 */
+#info{position:fixed;left:20px;top:182px;width:286px;padding:18px 20px 16px;border-radius:4px;transition:opacity .35s,transform .35s}
+#info.off{opacity:0;transform:translateX(-12px);pointer-events:none}
+#info .eyebrow{margin-bottom:8px}
+#info h2{margin:0;font:700 20px/1.2 "Noto Serif TC",serif;letter-spacing:.14em}
+#info .meta{margin:6px 0 12px;font-size:12px;color:var(--soft);letter-spacing:.14em}
+#info ul{margin:0;padding:0;list-style:none;display:grid;gap:7px}
+#info li{position:relative;padding-left:14px;font-size:13px;line-height:1.55;letter-spacing:.06em}
+#info li::before{content:"";position:absolute;left:0;top:.72em;width:6px;height:1px;background:var(--acc)}
+#infoClose{position:absolute;top:8px;right:8px;width:32px;height:32px;border:0;border-radius:50%;background:none;color:var(--soft);font-size:18px;cursor:pointer}
+#infoClose:hover{background:var(--line)}
+#info .src{margin-top:12px;font-size:11px;color:var(--soft);letter-spacing:.1em}
+/* 導覽進度 */
+#tourBar{position:fixed;left:0;top:0;height:2px;background:var(--acc);width:0;z-index:5;transition:width .3s linear}
+/* 首次說明 */
+#guide{position:fixed;inset:0;display:grid;place-items:center;background:color-mix(in srgb,var(--bg) 45%,transparent);z-index:20;padding:16px}
+#guide[hidden]{display:none}
+#guide .card{width:min(440px,100%);padding:28px 30px 24px;border-radius:6px;box-shadow:0 30px 80px -30px rgba(40,28,18,.45)}
+#guide h2{margin:10px 0 18px;font:700 24px/1.25 "Noto Serif TC",serif;letter-spacing:.14em}
+#guide ol{margin:0 0 22px;padding:0;list-style:none;counter-reset:g;display:grid;gap:14px}
+#guide li{counter-increment:g;display:grid;grid-template-columns:34px 1fr;row-gap:2px}
+#guide li::before{content:counter(g,decimal-leading-zero);grid-row:span 2;font:italic 500 18px/1.2 "Cormorant Garamond",serif;color:var(--acc)}
+#guide li b{font-weight:500;letter-spacing:.12em}
+#guide li span{font-size:13px;color:var(--soft);letter-spacing:.06em}
+.gbtns{display:flex;gap:8px}
+.gbtns button{flex:1;min-height:46px;border:1px solid var(--line);border-radius:999px;background:none;color:var(--ink);font:400 14px/1 "Noto Sans TC",sans-serif;letter-spacing:.18em;cursor:pointer}
+.gbtns .pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.gbtns button:focus-visible,#mapHead:focus-visible,#infoClose:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media(max-width:1100px){#map{bottom:calc(86px + env(safe-area-inset-bottom))}#info{top:auto;bottom:calc(92px + env(safe-area-inset-bottom));left:auto;right:20px;width:280px}}
+@media(max-width:640px){
+ header p{display:none}header hr{display:none}
+ #tools .tx{display:none}#tools button{padding:10px 12px!important;min-height:42px}#tools .ic{font-size:15px}
+ #tools{top:12px!important;bottom:auto!important;right:12px!important}
+ header .eyebrow{display:none}header{max-width:calc(100vw - 200px)}h1{margin-top:0}
+ #clock{top:112px!important;bottom:auto!important;right:12px!important}
+ #map{left:12px;top:112px;bottom:auto!important;width:118px;padding:8px 9px 9px}
+ #mapHead .lbl{display:none}
+ #info{left:12px;right:12px;width:auto;top:auto;bottom:calc(88px + env(safe-area-inset-bottom));padding:14px 16px 12px}
+ #info h2{font-size:17px}#info li{font-size:12.5px}#info .src{display:none}
+ #toast{bottom:calc(270px + env(safe-area-inset-bottom))!important}
+}
+
 </style>
 </head>
 <body>
-<div id="view"></div>
-<header><h1>林宅 3D 導覽</h1><p>點下方房間，或拖曳旋轉、滾輪縮放</p></header>
-<div id="hint">拖曳：旋轉　右鍵／雙指：平移<br>滾輪／捏合：縮放</div>
-<div id="load">模型載入中…</div>
-<nav id="rooms" aria-label="選擇空間"></nav>
+<div id="view"></div><div id="tourBar" aria-hidden="true"></div>
+<header class="glass"><div class="eyebrow">Xinzhuang Residence</div><h1>新莊家宅<span>3D 導覽</span></h1><hr><p>點下方空間或左下平面圖開始參觀</p></header>
+<div id="tools" class="glass"><button type="button" id="tourBtn" aria-pressed="false"><span class="ic">▶&#xFE0E;</span><span class="tx">自動導覽</span></button><button type="button" id="doorsBtn"><span class="ic">◫</span><span class="tx">全部打開</span></button><button type="button" id="sunBtn" aria-expanded="true" aria-controls="clock"><span class="ic">☼</span><span class="tx">日照</span></button><button type="button" id="helpBtn" aria-label="操作說明"><span class="ic">?</span></button></div>
+<section id="clock" class="glass" aria-label="日照模擬"><div class="row"><span class="lbl">日照</span><output id="tval">12:00</output><button type="button" id="play" aria-pressed="false" aria-label="自動播放時間">▶&#xFE0E;</button><span id="tstate"></span></div><input id="tslider" type="range" min="5" max="23.5" step="any" value="12" aria-label="時間"><div class="row seg" role="group" aria-label="季節"><button type="button" data-d="172">夏至</button><button type="button" data-d="80" aria-pressed="true">春秋分</button><button type="button" data-d="355">冬至</button><button type="button" id="now">現在</button></div></section>
+<section id="map" class="glass" aria-label="平面圖"><button type="button" id="mapHead" aria-expanded="true"><span class="lbl">Plan</span><span>平面圖</span></button><svg id="mapSvg" role="group" aria-label="點房間切換"></svg></section>
+<aside id="info" class="glass" aria-live="polite"><button type="button" id="infoClose" aria-label="收起介紹">×</button><div id="infoBody"></div></aside>
+<div id="guide" role="dialog" aria-modal="true" aria-labelledby="gTitle" hidden><div class="card glass">
+<div class="eyebrow">How to visit</div><h2 id="gTitle">歡迎來到新莊家宅</h2>
+<ol>
+<li><b>拖曳畫面</b><span>原地轉頭，環顧四周</span></li>
+<li><b>滾輪／雙指捏合</b><span>往前走或往後退</span></li>
+<li><b>點門、抽屜、床</b><span>打開或關上；進到房間時會微微發光的，都可以點</span></li>
+<li><b>下方空間列、左下平面圖</b><span>直接跳到想看的房間</span></li>
+</ol>
+<div class="gbtns"><button type="button" id="gTour" class="pri">自動導覽一圈</button><button type="button" id="gSelf">自己逛逛</button></div>
+</div></div>
+<div id="toast" class="glass" role="status" aria-live="polite"></div>
+<div id="load">模型載入中</div>
+<nav id="rooms" class="glass" aria-label="選擇空間"></nav>
 <script src="house.js"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
 <script type="module">
@@ -48,20 +166,27 @@ import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 {
+var UXREADY=false;
 // Blender 座標 (x,y,z) → three (x,z,-y)
 const B=(x,y,z)=>new THREE.Vector3(x,z,-y);
+// e = 站立眼睛位置（離地 1.7 m），l = 視線看向的點；全屋維持俯瞰
+const EYE=1.7;
 const ROOMS=[
  {id:'all',name:'全屋',t:[1.8,4.6,0],c:[1.8,-3.5,11]},
- {id:'entry',name:'玄關',t:[0.6,0.6,0.9],c:[1.6,2.4,3.4]},
- {id:'living',name:'客廳',t:[3.7,1.4,0.8],c:[2.4,3.4,3.6]},
- {id:'kitchen',name:'廚房',t:[-0.6,1.4,0.9],c:[1.0,2.8,3.6]},
- {id:'balcony',name:'工作陽台',t:[-0.7,4.2,0.8],c:[0.6,3.0,3.4]},
- {id:'bath',name:'浴室',t:[1.0,3.9,0.9],c:[2.0,3.0,3.6]},
- {id:'guest',name:'次臥',t:[3.8,4.5,0.7],c:[2.6,3.2,3.8]},
- {id:'dress',name:'更衣室',t:[1.0,7.0,0.9],c:[2.4,5.8,4.0]},
- {id:'master',name:'主臥',t:[3.8,7.2,0.7],c:[2.4,5.6,4.0]},
- {id:'mbal',name:'主臥陽台',t:[2.5,9.2,0.6],c:[2.5,7.4,3.8]}
+ {id:'entry',name:'玄關',e:[0.45,0.45],l:[0.9,3.0,1.3]},
+ {id:'living',name:'客廳',e:[2.25,2.55],l:[3.5,0.1,1.0]},
+ {id:'kitchen',name:'廚房',e:[0.35,1.75],l:[-1.0,0.9,1.0]},
+ {id:'balcony',name:'工作陽台',e:[-0.7,2.7],l:[-0.95,4.4,1.0]},
+ {id:'bath',name:'浴室',e:[1.15,4.95],l:[-0.1,4.3,1.3]},
+ {id:'guest',name:'次臥',e:[2.85,3.4],l:[4.6,5.3,0.8]},
+ {id:'dress',name:'更衣室',e:[1.9,6.2],l:[0.6,7.6,1.2]},
+ {id:'master',name:'主臥',e:[2.6,6.2],l:[3.9,8.4,1.0]},
+ {id:'mbal',name:'主臥陽台',e:[3.4,8.8],l:[1.4,9.6,1.0]}
 ];
+function view(r){
+  if(!r.e)return{t:B(...r.t),c:B(...r.c),fov:45,fp:false};
+  const c=B(r.e[0],r.e[1],EYE),l=B(...r.l),t=c.clone().addScaledVector(l.clone().sub(c).normalize(),0.35);
+  return{t,c,fov:68,fp:true}}
 const el=document.getElementById('view');
 const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
@@ -77,12 +202,81 @@ const ctl=new OrbitControls(cam,renderer.domElement);
 ctl.enableDamping=true;ctl.maxPolarAngle=Math.PI*0.49;ctl.minDistance=0.6;ctl.maxDistance=25;
 const pm=new THREE.PMREMGenerator(renderer);
 scene.environment=pm.fromScene(new RoomEnvironment(),0.04).texture;scene.environmentIntensity=0.55;
-scene.add(new THREE.HemisphereLight(0xfff6ea,0xb8a690,0.9));
+const hemi=new THREE.HemisphereLight(0xfff6ea,0xb8a690,0.9);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xfff1dc,2.0);
 sun.position.copy(B(-3,-2,9));sun.target.position.copy(B(2,4.5,0));
 sun.castShadow=true;sun.shadow.mapSize.set(4096,4096);sun.shadow.radius=4;sun.shadow.normalBias=0.02;
 Object.assign(sun.shadow.camera,{left:-8,right:8,top:8,bottom:-8,near:1,far:30});sun.shadow.bias=-0.0005;
 scene.add(sun,sun.target);
+// ── 日照與夜間 ──
+// 座向取自仲介原始格局圖的指北針：北方 = 平面圖右方往下偏約 20°
+const NB=new THREE.Vector2(Math.cos(-20*Math.PI/180),Math.sin(-20*Math.PI/180)),EB=new THREE.Vector2(NB.y,-NB.x);
+const LAT=25.035,LON=121.445,DAYBG=new THREE.Color(dark?0x1e1a16:0xefe7dc),DUSK=new THREE.Color(0xe9b98c),NIGHT=new THREE.Color(0x12151c);
+// 天花板崁燈：位置依設計師「平面燈具配置圖」
+const D95=[[0.51,7.88],[0.51,6.69],[1.62,7.27],[2.84,8.14],[2.84,6.29],[3.08,5.25],[3.08,4.06],[4.25,4.06],[0.28,4.55],[0.28,3.44],[1.67,4.75],[1.67,3.56],[-0.72,2.34],[-0.72,1.29],[-0.05,2.23],[1.67,2.23],[-0.05,0.85],[1.67,0.85],[2.64,2.23],[4.02,2.23],[2.64,0.85],[4.02,0.85]];
+const D5=[[3.22,1.47],[3.45,1.47]],CL=[[2.15,9.15],[-1.2,3.89]];
+const CEIL_Z=2.6,CEIL=new THREE.Group();scene.add(CEIL);
+// 天花板：開孔讓崁燈真的「崁」進去
+const FIX=[...D95.map(p=>[...p,0.0475,0.056,9]),...D5.map(p=>[...p,0.025,0.031,4])]; // x,y,開孔半徑,面框半徑,燭光
+{const X0=-1.65,X1=5.25,Y0=-0.15,Y1=9.85,sh=new THREE.Shape();
+ // Shape 在 (x, -y) 平面，旋轉後對應 three 的 (x, z)
+ sh.moveTo(X0,-Y0);sh.lineTo(X1,-Y0);sh.lineTo(X1,-Y1);sh.lineTo(X0,-Y1);sh.closePath();
+ for(const [x,y,rc] of FIX){const h=new THREE.Path();h.absarc(x,-y,rc,0,Math.PI*2,true);sh.holes.push(h)}
+ const g=new THREE.ShapeGeometry(sh,24);g.rotateX(Math.PI/2);
+ const m=new THREE.MeshStandardMaterial({color:0xf2eee7,roughness:0.85,side:THREE.DoubleSide});
+ const p=new THREE.Mesh(g,m);p.position.y=CEIL_Z;p.receiveShadow=true;p.name='天花板';CEIL.add(p);CEIL.userData.plane=p;CEIL.userData.mat=m;
+}
+const trimM=new THREE.MeshStandardMaterial({color:0xf8f6f2,roughness:0.28,metalness:0.05});
+const reflM=new THREE.MeshStandardMaterial({color:0xf4f1ec,roughness:0.18,metalness:0.35,side:THREE.BackSide,emissive:0xffd9ad,emissiveIntensity:0});
+const lensM=new THREE.MeshStandardMaterial({color:0xfdfaf4,roughness:0.15,emissive:0xffe2bd,emissiveIntensity:0});
+const ringM=new THREE.MeshStandardMaterial({color:0x2b2724,roughness:0.6});
+const ROOMLIGHTS=[];
+function downlight(x,y,rc,rf,cd){
+  const f=new THREE.Group();f.position.copy(B(x,y,CEIL_Z));
+  // 面框：薄邊框，比天花板低 3mm，外緣有倒角
+  const flange=new THREE.Mesh(new THREE.CylinderGeometry(rf,rf+0.002,0.003,48,1,true),trimM);flange.position.y=-0.0015;
+  const face=new THREE.Mesh(new THREE.RingGeometry(rc*0.98,rf,48).rotateX(Math.PI/2),trimM);face.position.y=-0.003;
+  // 防眩深杯：往上收窄的反射杯
+  const depth=rc*1.15,rl=rc*0.38;
+  const cup=new THREE.Mesh(new THREE.CylinderGeometry(rl*1.25,rc*0.98,depth,40,1,true),reflM);cup.position.y=depth/2-0.003;
+  // 杯底的黑色壓環＋發光 COB 燈面
+  const ring=new THREE.Mesh(new THREE.RingGeometry(rl*0.85,rl*1.25,32).rotateX(Math.PI/2),ringM);ring.position.y=depth-0.004;
+  const lens=new THREE.Mesh(new THREE.CircleGeometry(rl*0.85,32).rotateX(Math.PI/2),lensM);lens.position.y=depth-0.005;
+  f.add(flange,face,cup,ring,lens);CEIL.add(f);
+  const l=new THREE.SpotLight(0xffd2a0,0,7,0.6,0.8,2);l.position.copy(B(x,y,CEIL_Z-0.01));l.target.position.copy(B(x,y,0));
+  l.userData.max=cd;scene.add(l,l.target);ROOMLIGHTS.push(l)}
+for(const [x,y,rc,rf,cd] of FIX)downlight(x,y,rc,rf,cd);
+// 吸頂燈：扁圓燈罩，乳白燈面微微外凸
+const ceilLampM=new THREE.MeshStandardMaterial({color:0xf4f1ea,roughness:0.4,emissive:0xffe0b8,emissiveIntensity:0});
+const ceilBaseM=new THREE.MeshStandardMaterial({color:0xefebe4,roughness:0.5});
+for(const [x,y] of CL){
+  const base=new THREE.Mesh(new THREE.CylinderGeometry(0.19,0.2,0.04,64),ceilBaseM);base.position.copy(B(x,y,CEIL_Z-0.02));
+  const dome=new THREE.Mesh(new THREE.SphereGeometry(0.185,48,12,0,Math.PI*2,Math.PI*0.62,Math.PI*0.38),ceilLampM);
+  dome.scale.y=0.35;dome.position.copy(B(x,y,CEIL_Z-0.04+0.185*0.35*0.93));
+  CEIL.add(base,dome);
+  const l=new THREE.PointLight(0xffdcb0,0,6,2);l.position.copy(B(x,y,CEIL_Z-0.15));l.userData.max=5;scene.add(l);ROOMLIGHTS.push(l)}
+const LIGHTMATS=[lensM,reflM,ceilLampM];
+function insideView(){const inside=cam.position.y<CEIL_Z-0.05;if(CEIL.visible!==inside){CEIL.visible=inside;CEIL.userData.plane.castShadow=inside}}
+function solar(doy,hour){const r=Math.PI/180,dec=23.44*Math.sin(2*Math.PI*(284+doy)/365)*r,Bq=2*Math.PI*(doy-81)/364;
+  const eot=9.87*Math.sin(2*Bq)-7.53*Math.cos(Bq)-1.5*Math.sin(Bq),st=hour+(4*(LON-120)+eot)/60,H=15*(st-12)*r,la=LAT*r;
+  const el=Math.asin(Math.sin(la)*Math.sin(dec)+Math.cos(la)*Math.cos(dec)*Math.cos(H));
+  const az=Math.atan2(Math.sin(H),Math.cos(H)*Math.sin(la)-Math.tan(dec)*Math.cos(la))+Math.PI;return{el:el/r,az}}
+const sstep=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
+let EMIS=[];
+function setTime(doy,hour){
+  const {el,az}=solar(doy,hour),t=sstep(-5,8,el),low=1-sstep(5,30,el);
+  const h=new THREE.Vector2().addScaledVector(NB,Math.cos(az)).addScaledVector(EB,Math.sin(az)),e=Math.max(el,2)*Math.PI/180;
+  sun.position.copy(B(2+h.x*Math.cos(e)*18,4.5+h.y*Math.cos(e)*18,Math.sin(e)*18));
+  sun.intensity=2.4*sstep(-1,10,el);sun.color.setHSL(0.09,0.35+0.5*low,0.92-0.12*low);
+  hemi.intensity=0.12+0.78*t;hemi.color.setHSL(0.1,0.4,0.55+0.4*t);hemi.groundColor.setHSL(0.08,0.25,0.2+0.45*t);
+  scene.environmentIntensity=0.1+0.45*t;
+  scene.background.copy(NIGHT).lerp(DUSK,sstep(-6,2,el)).lerp(DAYBG,sstep(2,14,el));
+  renderer.toneMappingExposure=1.05+0.35*(1-t);
+  const on=1-sstep(-2,10,el);for(const l of ROOMLIGHTS)l.intensity=l.userData.max*on;
+  lensM.emissiveIntensity=6*on;reflM.emissiveIntensity=0.35*on;ceilLampM.emissiveIntensity=2.2*on;
+  for(const m of EMIS)m.emissiveIntensity=1.2+3.3*(1-t);
+  return {el,night:el<-2}}
+
 const hq=innerWidth>=900&&!/Mobi|Android/i.test(navigator.userAgent);
 let composer=null,ao=null;
 if(hq){composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,cam));
@@ -92,25 +286,38 @@ addEventListener('resize',size);size();
 // 飛行
 let fly=null;
 function go(r,instant){
-  const t=B(...r.t),c=B(...r.c);
-  if(instant){ctl.target.copy(t);cam.position.copy(c);ctl.update();return}
-  fly={t0:performance.now(),d:900,fromT:ctl.target.clone(),fromC:cam.position.clone(),toT:t,toC:c};
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches)fly.d=1;
+  const v=view(r);
+  ctl.maxPolarAngle=v.fp?Math.PI*0.92:Math.PI*0.49;ctl.minDistance=v.fp?0.05:0.6;ctl.rotateSpeed=v.fp?0.45:1;
+  if(instant||matchMedia('(prefers-reduced-motion: reduce)').matches){ctl.target.copy(v.t);cam.position.copy(v.c);cam.fov=v.fov;cam.updateProjectionMatrix();ctl.update();return}
+  const lift=cam.position.distanceTo(v.c)>2.5?1.6:0;
+  fly={t0:performance.now(),d:1100,fromT:ctl.target.clone(),fromC:cam.position.clone(),toT:v.t,toC:v.c,f0:cam.fov,f1:v.fov,lift};
 }
 const nav=document.getElementById('rooms');
-nav.innerHTML=ROOMS.map(r=>`<button type="button" id="r-${r.id}" aria-pressed="false">${r.name}</button>`).join('');
-function pick(id,instant){
+const btn=(r,i)=>`<button type="button" id="r-${r.id}" aria-pressed="false"><i>${String(i+1).padStart(2,'0')}</i>${r.name}</button>`;
+nav.innerHTML='<span id="ind" aria-hidden="true"></span><span class="grp" aria-hidden="true">Public</span>'+ROOMS.slice(0,5).map(btn).join('')+'<span class="sep" aria-hidden="true"></span><span class="grp" aria-hidden="true">Private</span>'+ROOMS.slice(5).map((r,i)=>btn(r,i+5)).join('');
+const BTNS=[...nav.querySelectorAll('button')],IND=document.getElementById('ind');
+
+function edge(){nav.classList.toggle('more',nav.scrollLeft+nav.clientWidth<nav.scrollWidth-4);nav.classList.toggle('less',nav.scrollLeft>4)}
+nav.addEventListener('scroll',edge,{passive:true});addEventListener('resize',edge);setTimeout(edge,300);
+nav.addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)&&nav.scrollWidth>nav.clientWidth){nav.scrollLeft+=e.deltaY;e.preventDefault()}},{passive:false});
+function moveInd(b){if(!b)return;IND.style.width=b.offsetWidth+'px';IND.style.transform=`translateX(${b.offsetLeft}px)`}
+addEventListener('resize',()=>moveInd(BTNS.find(b=>b.getAttribute('aria-pressed')==='true')));
+document.fonts&&document.fonts.ready.then(()=>moveInd(BTNS.find(b=>b.getAttribute('aria-pressed')==='true')));
+function pick(id,instant,fromTour){
   const r=ROOMS.find(x=>x.id===id)||ROOMS[0];
-  for(const b of nav.children)b.setAttribute('aria-pressed',b.id==='r-'+r.id);
+  for(const b of BTNS)b.setAttribute('aria-pressed',b.id==='r-'+r.id);
+  const cur=BTNS.find(b=>b.id==='r-'+r.id);moveInd(cur);cur.scrollIntoView({inline:'nearest',block:'nearest',behavior:instant?'auto':'smooth'});
   go(r,instant);
   try{history.replaceState(null,'','#'+r.id)}catch(e){}
+  if(UXREADY)onPick(r,instant);
 }
-nav.addEventListener('click',e=>{const b=e.target.closest('button');if(b)pick(b.id.slice(2))});
+nav.addEventListener('click',e=>{const b=e.target.closest('button');if(b){stopTour();pick(b.id.slice(2))}});
 addEventListener('keydown',e=>{
   if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;
-  const i=[...nav.children].findIndex(b=>b.getAttribute('aria-pressed')==='true');
+  if(e.target.closest&&e.target.closest('input'))return;
+  const i=BTNS.findIndex(b=>b.getAttribute('aria-pressed')==='true');
   const n=(i+(e.key==='ArrowRight'?1:-1)+ROOMS.length)%ROOMS.length;
-  pick(ROOMS[n].id);nav.children[n].scrollIntoView({inline:'nearest',block:'nearest'});
+  pick(ROOMS[n].id);
 });
 addEventListener('hashchange',()=>pick(location.hash.slice(1)));
 pick(location.hash.slice(1)||'all',true);
@@ -119,7 +326,7 @@ function cv(w,h,draw){const c=document.createElement('canvas');c.width=w;c.heigh
 let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
 function grainLines(g,x,y,w,h,vertical,n,a){for(let i=0;i<n;i++){g.strokeStyle=`rgba(90,60,30,${a*(0.3+rnd())})`;g.lineWidth=0.6+rnd()*1.6;g.beginPath();const o=rnd()*(vertical?w:h);for(let k=0;k<=24;k++){const t=k/24*(vertical?h:w),wob=Math.sin(t*0.02+i)*3+Math.sin(t*0.07+i*3)*1.2;vertical?(k?g.lineTo(x+o+wob,y+t):g.moveTo(x+o+wob,y+t)):(k?g.lineTo(x+t,y+o+wob):g.moveTo(x+t,y+o+wob))}g.stroke()}}
 // 1024px = 1.2m 木地板，18cm 寬長條
-const oak=cv(1024,1024,(g,W,H)=>{const pw=Math.round(W*0.18/1.2);for(let y=0;y<H;y+=pw){let x=-rnd()*W;while(x<W){const L=W*(0.6+rnd()*0.5),l=94+rnd()*8;g.fillStyle=`hsl(32,${28+rnd()*10}%,${l}%)`;g.fillRect(x,y,L,pw);grainLines(g,x,y,L,pw,false,14,0.12);g.fillStyle='rgba(80,55,30,.35)';g.fillRect(x,y,2,pw);x+=L}g.fillStyle='rgba(80,55,30,.3)';g.fillRect(0,y,W,1.5)}});
+const oak=cv(1024,1024,(g,W,H)=>{const pw=Math.round(W*0.18/1.2);for(let y=0;y<H;y+=pw){let x=-rnd()*W;while(x<W){const L=W*(0.6+rnd()*0.5),l=73+rnd()*6;g.fillStyle=`hsl(${26+rnd()*3},${32+rnd()*8}%,${l}%)`;g.fillRect(x,y,L,pw);grainLines(g,x,y,L,pw,false,14,0.12);g.fillStyle='rgba(80,55,30,.35)';g.fillRect(x,y,2,pw);x+=L}g.fillStyle='rgba(80,55,30,.3)';g.fillRect(0,y,W,1.5)}});
 const wood=cv(512,512,(g,W,H)=>{g.fillStyle='#fbf6ef';g.fillRect(0,0,W,H);grainLines(g,0,0,W,H,true,60,0.10)});
 const tile=(tw,th,base)=>cv(512,512,(g,W,H)=>{g.fillStyle=base;g.fillRect(0,0,W,H);for(let i=0;i<900;i++){g.fillStyle=`rgba(0,0,0,${rnd()*0.025})`;g.fillRect(rnd()*W,rnd()*H,2+rnd()*6,2+rnd()*6)}g.fillStyle='rgba(120,110,100,.55)';g.fillRect(0,0,W,3);g.fillRect(0,0,3,H)});
 const TEX={'地板_淺橡木':{map:oak,size:[1.2,1.2],rough:0.42},'木作_淺木紋':{map:wood,size:[0.6,0.6],rough:0.55},'房門_淺木':{map:wood,size:[0.6,0.6],rough:0.55},'浴櫃木紋':{map:wood,size:[0.6,0.6],rough:0.5},
@@ -137,22 +344,192 @@ new GLTFLoader().parse(bin,'',g=>{
     let uvDone=false;
     for(const m of ms){
       const t=TEX[m.name];
-      if(t){if(!uvDone){boxUV(o,t.size);uvDone=true}m.map=t.map;m.roughness=t.rough;m.metalness=0;m.needsUpdate=true}
+      if(t){if(!uvDone){boxUV(o,t.size);uvDone=true}m.map=t.map;if(m.name==='地板_淺橡木')m.color.set(0xffffff);m.roughness=t.rough;m.metalness=0;m.needsUpdate=true}
       if(/玻璃|glass/i.test(m.name)&&!/冰箱|黑/.test(m.name)){m.transparent=true;m.opacity=Math.min(m.opacity,0.22);m.depthWrite=false;m.roughness=0.05;o.castShadow=false}
       if(/鍍鉻|不鏽鋼|鏡面|香檳金|水管/.test(m.name)){m.metalness=1;m.roughness=/不鏽鋼/.test(m.name)?0.3:0.08}
-      if(/燈/.test(m.name)&&m.emissive){m.emissive.set(0xffd9a8);m.emissiveIntensity=2.5;o.castShadow=false}
+      if(/燈/.test(m.name)&&m.emissive){m.emissive.set(0xffd9a8);m.emissiveIntensity=2.5;o.castShadow=false;EMIS.push(m)}
       if(/紗簾/.test(m.name)){m.transparent=true;m.opacity=0.7;m.side=THREE.DoubleSide;o.castShadow=false}
       if(/牆面|乳白漆|烤漆/.test(m.name)){m.roughness=0.85;m.metalness=0}
     }
   });
   scene.add(g.scene);
+  setupMotion(g.scene);
+  // 天花板用跟牆面同一支米色乳膠漆
+  g.scene.traverse(o=>{if(!o.isMesh)return;for(const m of [].concat(o.material))if(m.name==='牆面_米色乳膠漆'){CEIL.userData.mat.color.copy(m.color);CEIL.userData.mat.roughness=m.roughness;if(m.map)CEIL.userData.mat.map=m.map}});
+  trimM.color.copy(CEIL.userData.mat.color).lerp(new THREE.Color(0xffffff),0.25);
+  applyTime();
   document.getElementById('load').remove();
+  if(!seen)openGuide();
 },()=>{document.getElementById('load').textContent='模型載入失敗，請重新整理頁面'});
+
+// ── 門、抽屜、掀床開關 ──
+const ACT=[];let ROOT=null;
+const AX=[new THREE.Vector3(1,0,0),new THREE.Vector3(0,0,-1),new THREE.Vector3(0,1,0)];
+function setupMotion(root){
+  ROOT=root;
+  root.traverse(o=>{const u=o.userData;if(u&&(u['櫃門']||u['抽屜'])){
+    u._q=o.quaternion.clone();u._p=o.position.clone();u._t=0;u._to=0;
+    if(u['抽屜']){const v=u.open_vec||[0,0,0];u._v=new THREE.Vector3(v[0],v[2],-v[1])}
+    ACT.push(o)}});
+  // 每個可開關物件用自己的材質副本，才能單獨發光提示
+  for(const a of ACT){a.userData._mats=[];a.traverse(m=>{if(!m.isMesh)return;
+    const arr=[].concat(m.material).map(x=>{if(/燈/.test(x.name)||!x.emissive)return x;const c=x.clone();c.userData.e0=x.emissive.clone();c.userData.i0=x.emissiveIntensity;a.userData._mats.push(c);return c});
+    m.material=Array.isArray(m.material)?arr:arr[0]})}
+}
+const tq=new THREE.Quaternion();
+function pose(o){const u=o.userData,e=ease(u._t);
+  if(u['抽屜'])o.position.copy(u._p).addScaledVector(u._v,e);
+  else{tq.setFromAxisAngle(AX[u.open_axis??2],(u.open_angle||0)*e);o.quaternion.copy(u._q).multiply(tq)}}
+function members(o){const g=o.userData['群組'];return g?ACT.filter(x=>x.userData['群組']===g):[o]}
+function nice(n){return n.replace(/^(櫃門|房門)_/,'').replace(/_(淺木紋|溝縫|箱體|板|把手|不鏽鋼|白色烤漆|黑色|掀床)$/,'').replace(/抽屜\d?_?(LWP25N24)?$/,'抽屜').replace(/_/g,' ').replace(/\s*WD-S18NDB|LWP25N24/g,'').trim()}
+function label(o){const u=o.userData;if(u['群組']){const g=u['群組'];if(/掀床/.test(g))return g.replace('掀床',' 掀床');if(/沙發/.test(g))return g.replace(/電動沙發(\d)/,'電動沙發 $1 號座');return nice(g)}return nice(o.name)}
+const toastEl=document.getElementById('toast');let toastT;
+function toast(verb,what){toastEl.innerHTML=`<b>${verb}</b>${what}`;toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),1600)}
+function toggle(o){const ms=members(o),to=o.userData._to?0:1;for(const m of ms)m.userData._to=to;syncDoors();
+  const sofa=/沙發/.test(o.userData['群組']||'');toast(sofa?(to?'躺平':'收起'):(to?'打開':'關上'),label(o))}
+function setAll(to){for(const o of ACT)o.userData._to=to;toast(to?'全部打開':'全部關上','')}
+const doorsBtn=document.getElementById('doorsBtn');
+function syncDoors(){const any=ACT.some(o=>o.userData._to);doorsBtn.querySelector('.tx').textContent=any?'全部關上':'全部打開';doorsBtn.setAttribute('aria-label',any?'全部關上':'全部打開')}
+doorsBtn.onclick=()=>{setAll(ACT.some(o=>o.userData._to)?0:1);syncDoors()};
+const ray=new THREE.Raycaster(),ptr=new THREE.Vector2();
+function hitActive(ev){if(!ROOT)return null;const r=renderer.domElement.getBoundingClientRect();
+  ptr.set((ev.clientX-r.left)/r.width*2-1,-(ev.clientY-r.top)/r.height*2+1);ray.setFromCamera(ptr,cam);
+  for(const h of ray.intersectObject(ROOT,true)){const m=Array.isArray(h.object.material)?h.object.material[0]:h.object.material;
+    if(m&&m.transparent&&m.opacity<0.5)continue;
+    let o=h.object;while(o&&!(o.userData['櫃門']||o.userData['抽屜']))o=o.parent;return o||null}
+  return null}
+let down=null;
+renderer.domElement.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY,t:performance.now()}});
+renderer.domElement.addEventListener('pointerup',e=>{if(!down)return;const moved=Math.hypot(e.clientX-down.x,e.clientY-down.y),dt=performance.now()-down.t;down=null;
+  if(moved<6&&dt<500){const o=hitActive(e);if(o)toggle(o)}});
+let hoverPending=false;
+renderer.domElement.addEventListener('pointermove',e=>{if(e.buttons||hoverPending||e.pointerType!=='mouse')return;hoverPending=true;
+  requestAnimationFrame(()=>{hoverPending=false;const h=hitActive(e);renderer.domElement.style.cursor=h?'pointer':'';HOVER=h?members(h):[]})});
+let lastT=performance.now();
+function stepMotion(now){const dt=Math.min(0.05,(now-lastT)/1000);lastT=now;const sp=reduce?100:1/0.6;
+  for(const o of ACT){const u=o.userData;if(u._t!==u._to){u._t=u._to>u._t?Math.min(u._to,u._t+dt*sp):Math.max(u._to,u._t-dt*sp);pose(o)}}}
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// 日照控制
+const tsl=document.getElementById('tslider'),tval=document.getElementById('tval'),tst=document.getElementById('tstate');
+let DOY=80;
+function applyTime(){const h=+tsl.value,{el,night}=setTime(DOY,h);
+  const mm=Math.floor((h%1)*60);tval.textContent=String(Math.floor(h)).padStart(2,'0')+':'+String(mm-mm%5).padStart(2,'0');
+  tst.textContent=night?'夜間 ‧ 室內燈':el<12?'晨昏斜照':'日間'}
+tsl.addEventListener('input',applyTime);
+// 自動播放：每秒約 1.2 小時，播到 23:30 回到 05:00；拖動滑桿或再按一次即停止
+const play=document.getElementById('play');let playing=false,lastP=0;
+function setPlay(on){playing=on;play.setAttribute('aria-pressed',on);play.textContent=on?'❚❚':'▶\uFE0E';play.setAttribute('aria-label',on?'暫停':'自動播放時間');lastP=performance.now()}
+play.onclick=()=>setPlay(!playing);
+tsl.addEventListener('pointerdown',()=>playing&&setPlay(false));
+tsl.addEventListener('keydown',()=>playing&&setPlay(false));
+function stepPlay(now){if(!playing)return;const dt=(now-lastP)/1000;lastP=now;let v=+tsl.value+dt*1.2;if(v>23.5)v=5;tsl.value=v;applyTime()}
+
+document.querySelectorAll('#clock .seg button[data-d]').forEach(b=>b.onclick=()=>{DOY=+b.dataset.d;
+  document.querySelectorAll('#clock .seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));applyTime()});
+document.getElementById('now').onclick=e=>{const d=new Date(),tw=new Date(d.getTime()+(d.getTimezoneOffset()+480)*60000);
+  DOY=Math.floor((tw-new Date(tw.getFullYear(),0,0))/864e5);tsl.value=Math.min(23.5,Math.max(5,tw.getHours()+Math.round(tw.getMinutes()/15)/4));
+  document.querySelectorAll('#clock .seg button').forEach(x=>x.setAttribute('aria-pressed',x===e.currentTarget));applyTime()};
+
+// ══════════ 導覽體驗 ══════════
+let HOVER=[];
+// ── 空間資料：平面圖矩形（Blender 座標 x0,y0,x1,y1）與介紹
+const MAP={entry:[0.05,0.06,2.5,2.96],kitchen:[-1.42,0.31,0.05,2.96],living:[2.5,0.06,4.84,2.96],balcony:[-1.5,2.96,-0.29,4.86],bath:[-0.17,3.02,1.38,5.37],
+ guest:[2.54,3.07,5.02,5.83],dress:[-0.1,5.45,1.4,8.54],master:[1.4,5.95,4.84,8.54],mbal:[0.96,8.6,4.09,9.73]};
+const HALL=[1.38,2.96,2.54,5.95];
+const PING=3.3058,area=r=>(r[2]-r[0])*(r[3]-r[1]);
+const INFO={
+ all:{en:'Overview',t:'全屋',lines:['兩房兩廳一衛，加工作陽台與主臥陽台','公共區在前段：玄關、客餐廳、廚房','私領域在後段：浴室、次臥、更衣室、主臥','點門、抽屜、床都能打開；右上可調日照與夜間']},
+ entry:{en:'Entrance',t:'玄關',lines:['電子鎖大門，往內推開','玄關高櫃與上下小櫃，下櫃有掛勾','踢腳板與平台都留有插座','進門左手邊就是廚房與電器櫃']},
+ living:{en:'Living',t:'客廳',lines:['LG 65 吋 QNED86 壁掛電視（OLW480B 壁掛架）','Samsung HW-QS700F 聲霸＋重低音','三人座電動沙發，點一下就能躺平','拱門層板燈帶、拍拍門，沙發旁木作平台','天花 8 盞 9.5 公分崁燈']},
+ kitchen:{en:'Kitchen',t:'廚房',lines:['櫻花 EG2200AG IH 爐＋R3500DL 隱藏式抽油煙機','Panasonic 610L 四門冰箱','電器櫃：三層拉盤＋微波爐、抽拉式腳踏','烘碗機、廚事寶 K90 鐵胃、Culligan 淨水器']},
+ balcony:{en:'Service Balcony',t:'工作陽台',lines:['LG 洗脫烘 WD-S18NDB＋下層迷你洗 LWP25N24','怡心 EL-6545H 電熱水器','四片摺疊門，寬 92 公分、高 192 公分','洗衣機雙插座離地 120 公分','吸頂燈一盞']},
+ bath:{en:'Bathroom',t:'浴室',lines:['三門鏡櫃，延伸到馬桶上方增加收納','浴櫃兩層抽屜','淋浴拉門、阿拉斯加 968SKP 暖風機','電熱毛巾架、免治馬桶都有專用插座']},
+ guest:{en:'Guest Room',t:'次臥',lines:['側掀式掀床，床下整片收納','靠牆上下收納櫃，中段開放層板','床頭兩側各有插座','冷氣插座在室內機旁']},
+ dress:{en:'Walk-in Closet',t:'更衣室',lines:['燈帶衣櫃與開放層架','收納盒層板、轉角櫃','梳妝台，旁有資訊插座','掃拖機器人追覓 X60 基站']},
+ master:{en:'Master Bedroom',t:'主臥',lines:['後掀式掀床，床下整片收納','床頭平台與暗藏燈條','三扇落地窗，可左右推開','天花 3 盞崁燈，窗簾盒收邊']},
+ mbal:{en:'Master Balcony',t:'主臥陽台',lines:['外推陽台，內牆白色','面向西南偏西，午後有西曬','目前淨空，保留彈性規劃','吸頂燈一盞']}};
+// ── 介紹卡
+const infoEl=document.getElementById('info'),infoBody=document.getElementById('infoBody');let infoT;
+function showInfo(id){const d=INFO[id];if(!d)return;
+  const a=id==='all'?Object.values(MAP).reduce((s,r)=>s+area(r),0)+area(HALL):area(MAP[id]);
+  infoBody.innerHTML=`<div class="eyebrow">${d.en}</div><h2>${d.t}</h2><div class="meta">約 ${(a/PING).toFixed(1)} 坪 ‧ ${a.toFixed(1)} m²</div><ul>${d.lines.map(x=>`<li>${x}</li>`).join('')}</ul><div class="src">面積依 3D 模型估算，僅供參考</div>`;
+  infoEl.classList.remove('off');clearTimeout(infoT);
+  if(innerWidth<=640)infoT=setTimeout(()=>infoEl.classList.add('off'),7000)}
+document.getElementById('infoClose').onclick=()=>infoEl.classList.add('off');
+// ── 平面圖
+const SVGNS='http://www.w3.org/2000/svg',svg=document.getElementById('mapSvg');
+const MX0=-1.7,MX1=5.3,MYT=9.95,MYB=-0.2;svg.setAttribute('viewBox',`${MX0} 0 ${MX1-MX0} ${MYT-MYB}`);
+const sy=y=>MYT-y;
+function svgEl(t,a,p){const e=document.createElementNS(SVGNS,t);for(const k in a)e.setAttribute(k,a[k]);(p||svg).appendChild(e);return e}
+svgEl('rect',{class:'hall',x:HALL[0],y:sy(HALL[3]),width:HALL[2]-HALL[0],height:HALL[3]-HALL[1]});
+const RECTS={};
+for(const id in MAP){const r=MAP[id],name=ROOMS.find(x=>x.id===id).name;
+  const re=svgEl('rect',{class:'rm',x:r[0],y:sy(r[3]),width:r[2]-r[0],height:r[3]-r[1],rx:.06,tabindex:0,role:'button','aria-label':name});
+  re.addEventListener('click',()=>{stopTour();pick(id)});re.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();stopTour();pick(id)}});
+  RECTS[id]=re;const tx=svgEl('text',{x:(r[0]+r[2])/2,y:sy((r[1]+r[3])/2)});tx.textContent=name.length>3?name.slice(0,2):name}
+// 指北（依原始格局圖）
+{const g=svgEl('g',{transform:`translate(4.75 0.55) rotate(${Math.atan2(0.342,0.940)*180/Math.PI})`});svgEl('path',{d:'M0.38 0 L-0.18 0.13 L-0.08 0 L-0.18 -0.13Z',class:'north'},g);
+ const t=svgEl('text',{x:4.75,y:1.15,class:'north'});t.textContent='N'}
+const me=svgEl('g',{id:'me'});const cone=svgEl('path',{d:'M0 0 L1.1 -0.55 A1.23 1.23 0 0 1 1.1 0.55 Z'},me);svgEl('circle',{r:.16},me);
+const mapEl=document.getElementById('map'),mapHead=document.getElementById('mapHead');
+mapHead.onclick=()=>{const s=mapEl.classList.toggle('small');mapHead.setAttribute('aria-expanded',!s);infoEl.classList.toggle('withmap',!s)};
+if(innerWidth<=640){mapEl.classList.add('small');mapHead.setAttribute('aria-expanded','false')}
+const fwd=new THREE.Vector3();
+function updateMap(){const x=cam.position.x,y=-cam.position.z,inside=x>MX0&&x<MX1&&y>MYB&&y<MYT&&cam.position.y<3;
+  me.style.display=inside?'':'none';if(!inside)return;cam.getWorldDirection(fwd);
+  const ang=Math.atan2(fwd.z,fwd.x)*180/Math.PI; // svg 的 y 向下 = Blender -y = three +z
+  me.setAttribute('transform',`translate(${x} ${sy(y)}) rotate(${ang})`)}
+// ── 進房間時，可開關的東西微微發光
+let pulse=null;const hl=new THREE.Color(0xffb870),wp=new THREE.Vector3();
+function pulseNear(){if(!ACT.length)return;const near=ACT.filter(o=>{o.getWorldPosition(wp);return wp.distanceTo(cam.position)<4.2});pulse={t0:performance.now(),list:near}}
+function glow(){const now=performance.now();const amt=new Map();
+  if(pulse){const k=(now-pulse.t0)/1800;if(k>=1){pulse=null}else{const v=0.55*Math.sin(Math.PI*Math.min(1,k*2%1))*(k<1?1:0);for(const o of pulse.list)amt.set(o,Math.max(amt.get(o)||0,v))}}
+  for(const o of HOVER)amt.set(o,Math.max(amt.get(o)||0,0.32));
+  for(const o of ACT){const v=amt.get(o)||0,ms=o.userData._mats;if(!ms||(!v&&!o.userData._lit))continue;
+    for(const m of ms){if(v){m.emissive.copy(hl);m.emissiveIntensity=v}else{m.emissive.copy(m.userData.e0);m.emissiveIntensity=m.userData.i0}}
+    o.userData._lit=!!v}}
+// ── 自動導覽
+const TOUR=['entry','living','kitchen','balcony','bath','guest','dress','master','mbal','all'],tourBtn=document.getElementById('tourBtn'),bar=document.getElementById('tourBar');
+let tour=null;const DWELL=5200;
+function setTourBtn(on){tourBtn.setAttribute('aria-pressed',on);tourBtn.querySelector('.ic').textContent=on?'❚❚':'▶︎';tourBtn.querySelector('.tx').textContent=on?'停止導覽':'自動導覽';tourBtn.setAttribute('aria-label',on?'停止導覽':'自動導覽')}
+function startTour(){tour={i:0,phase:'fly',t0:0};setTourBtn(true);pick(TOUR[0],false,true)}
+function stopTour(){if(!tour)return;tour=null;setTourBtn(false);bar.style.width='0'}
+tourBtn.onclick=()=>tour?stopTour():startTour();
+['pointerdown','wheel'].forEach(ev=>renderer.domElement.addEventListener(ev,()=>stopTour(),{passive:true}));
+addEventListener('keydown',e=>{if(e.key==='Escape'){stopTour();closeGuide()}});
+const yawBase=new THREE.Vector3(),yq=new THREE.Quaternion(),UP=new THREE.Vector3(0,1,0);
+function stepTour(now){if(!tour)return;
+  if(tour.phase==='fly'){if(!fly){tour.phase='dwell';tour.t0=now;yawBase.copy(ctl.target).sub(cam.position)}return}
+  const k=(now-tour.t0)/DWELL;bar.style.width=((tour.i+Math.min(1,k))/TOUR.length*100)+'%';
+  if(TOUR[tour.i]!=='all'&&!reduce){yq.setFromAxisAngle(UP,Math.sin(Math.min(1,k)*Math.PI*2)*0.38);ctl.target.copy(cam.position).add(yawBase.clone().applyQuaternion(yq))}
+  if(k>=1){tour.i++;if(tour.i>=TOUR.length){stopTour();return}tour.phase='fly';pick(TOUR[tour.i],false,true)}}
+// ── 切換空間時
+function onPick(r,instant){for(const id in RECTS)RECTS[id].classList.toggle('on',id===r.id);showInfo(r.id);
+  if(r.e)setTimeout(pulseNear,instant?300:1200)}
+// ── 日照面板（手機預設收起）
+const sunBtn=document.getElementById('sunBtn'),clockEl=document.getElementById('clock');
+function setClock(open){clockEl.hidden=!open;sunBtn.setAttribute('aria-expanded',open);sunBtn.setAttribute('aria-pressed',open)}
+sunBtn.onclick=()=>setClock(clockEl.hidden);setClock(innerWidth>640);
+// ── 首次說明
+const guide=document.getElementById('guide');let lastFocus=null;
+function openGuide(){lastFocus=document.activeElement;guide.hidden=false;document.getElementById('gTour').focus()}
+function closeGuide(){if(guide.hidden)return;guide.hidden=true;try{localStorage.setItem('xz_guide_seen','1')}catch(e){};lastFocus&&lastFocus.focus&&lastFocus.focus()}
+document.getElementById('helpBtn').onclick=openGuide;
+document.getElementById('gSelf').onclick=closeGuide;
+document.getElementById('gTour').onclick=()=>{closeGuide();startTour()};
+guide.addEventListener('click',e=>{if(e.target===guide)closeGuide()});
+guide.addEventListener('keydown',e=>{if(e.key!=='Tab')return;const f=[...guide.querySelectorAll('button')],i=f.indexOf(document.activeElement);if(e.shiftKey&&i<=0){e.preventDefault();f[f.length-1].focus()}else if(!e.shiftKey&&i===f.length-1){e.preventDefault();f[0].focus()}});
+let seen=false;try{seen=localStorage.getItem('xz_guide_seen')==='1'}catch(e){}
+UXREADY=true;{const cur=BTNS.find(x=>x.getAttribute('aria-pressed')==='true');onPick(ROOMS.find(r=>'r-'+r.id===cur.id)||ROOMS[0],true)}
 const ease=x=>x<.5?2*x*x:1-(-2*x+2)**2/2;
+let lastMap=0;
 renderer.setAnimationLoop(now=>{
+  stepMotion(now);stepPlay(now);insideView();stepTour(now);glow();if(((now/120)|0)!==((lastMap/120)|0)){updateMap();lastMap=now}
   if(fly){
     const k=Math.min(1,(now-fly.t0)/fly.d),e=ease(k);
-    ctl.target.lerpVectors(fly.fromT,fly.toT,e);cam.position.lerpVectors(fly.fromC,fly.toC,e);
+    ctl.target.lerpVectors(fly.fromT,fly.toT,e);cam.position.lerpVectors(fly.fromC,fly.toC,e);cam.position.y+=Math.sin(Math.PI*e)*fly.lift;ctl.target.y+=Math.sin(Math.PI*e)*fly.lift*0.6;
+    cam.fov=fly.f0+(fly.f1-fly.f0)*e;cam.updateProjectionMatrix();
     if(k>=1)fly=null;
   }
   ctl.update();composer?composer.render():renderer.render(scene,cam);
