@@ -381,7 +381,7 @@ function pose(o){const u=o.userData,e=ease(u._t);
   if(u['抽屜'])o.position.copy(u._p).addScaledVector(u._v,e);
   else{tq.setFromAxisAngle(AX[u.open_axis??2],(u.open_angle||0)*e);o.quaternion.copy(u._q).multiply(tq)}}
 function members(o){const g=o.userData['群組'];return g?ACT.filter(x=>x.userData['群組']===g):[o]}
-function nice(n){return n.replace(/^(櫃門|房門)_/,'').replace(/_(淺木紋|溝縫|箱體|板|把手|不鏽鋼|白色烤漆|黑色|掀床)$/,'').replace(/抽屜\d?_?(LWP25N24)?$/,'抽屜').replace(/_/g,' ').replace(/\s*WD-S18NDB|LWP25N24/g,'').trim()}
+function nice(n){return n.replace(/^(櫃門|房門)_/,'').replace(/_(淺木紋|溝縫|箱體|板|把手|不鏽鋼|白色烤漆|黑色|掀床)$/,'').replace(/抽屜\d?_?(LWP25N24)?$/,'抽屜').replace(/^抽屜_/,'').replace(/_/g,' ').replace(/\s*WD-S18NDB|LWP25N24/g,'').trim()}
 function label(o){const u=o.userData;if(u['群組']){const g=u['群組'];if(/掀床/.test(g))return g.replace('掀床',' 掀床');if(/沙發/.test(g))return g.replace(/電動沙發(\d)/,'電動沙發 $1 號座');return nice(g)}return nice(o.name)}
 const toastEl=document.getElementById('toast');let toastT;
 function toast(verb,what){toastEl.innerHTML=`<b>${verb}</b>${what}`;toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),1600)}
@@ -445,7 +445,7 @@ const INFO={
  kitchen:{en:'Kitchen',t:'廚房',lines:['櫻花 EG2200AG IH 爐＋R3500DL 隱藏式抽油煙機','Panasonic 610L 四門冰箱','電器櫃：三層拉盤＋微波爐、抽拉式腳踏','烘碗機、廚事寶 K90 鐵胃、Culligan 淨水器']},
  balcony:{en:'Service Balcony',t:'工作陽台',lines:['LG 洗脫烘 WD-S18NDB＋下層迷你洗 LWP25N24','怡心 EL-6545H 電熱水器','四片摺疊門，寬 92 公分、高 192 公分','洗衣機雙插座離地 120 公分','吸頂燈一盞']},
  bath:{en:'Bathroom',t:'浴室',lines:['三門鏡櫃，延伸到馬桶上方增加收納','浴櫃兩層抽屜','淋浴拉門、阿拉斯加 968SKP 暖風機','電熱毛巾架、免治馬桶都有專用插座']},
- guest:{en:'Guest Room',t:'次臥',lines:['側掀式掀床，床下整片收納','靠牆上下收納櫃，中段開放層板','床頭兩側各有插座','冷氣插座在室內機旁']},
+ guest:{en:'Guest Room',t:'次臥',lines:['側掀式掀床，床下整片收納','靠牆收納櫃：上櫃 95、開放格 40、下櫃 100（公分）','下櫃改由走道拿取：投衣口＋髒衣籃、大抽屜（附餐具內抽）、腳踏凳','死角三層收納盒可往門口拉出：上洗衣補充包、中衛生紙、下毛巾床單']},
  dress:{en:'Walk-in Closet',t:'更衣室',lines:['燈帶衣櫃與開放層架','收納盒層板、轉角櫃','梳妝台，旁有資訊插座','掃拖機器人追覓 X60 基站']},
  master:{en:'Master Bedroom',t:'主臥',lines:['後掀式掀床，床下整片收納','床頭平台與暗藏燈條','三扇落地窗，可左右推開','天花 3 盞崁燈，窗簾盒收邊']},
  mbal:{en:'Master Balcony',t:'主臥陽台',lines:['外推陽台，內牆白色','面向西南偏西，午後有西曬','目前淨空，保留彈性規劃','吸頂燈一盞']}};
