@@ -288,7 +288,7 @@ addEventListener('resize',size);size();
 let fly=null;
 function go(r,instant){
   const v=view(r);
-  ctl.maxPolarAngle=v.fp?Math.PI*0.92:Math.PI*0.49;ctl.minDistance=v.fp?0.05:0.6;ctl.rotateSpeed=v.fp?0.45:1;
+  ctl.maxPolarAngle=v.fp?Math.PI*0.92:Math.PI*0.49;ctl.minDistance=v.fp?0.05:0.6;ctl.rotateSpeed=v.fp?-0.45:1;
   if(instant||matchMedia('(prefers-reduced-motion: reduce)').matches){ctl.target.copy(v.t);cam.position.copy(v.c);cam.fov=v.fov;cam.updateProjectionMatrix();ctl.update();return}
   const lift=cam.position.distanceTo(v.c)>2.5?1.6:0;
   fly={t0:performance.now(),d:1100,fromT:ctl.target.clone(),fromC:cam.position.clone(),toT:v.t,toC:v.c,f0:cam.fov,f1:v.fov,lift};
@@ -442,9 +442,9 @@ const PING=3.3058,area=r=>(r[2]-r[0])*(r[3]-r[1]);
 const INFO={
  all:{en:'Overview',t:'全屋',lines:['兩房兩廳一衛，加工作陽台與主臥陽台','公共區在前段：玄關、客餐廳、廚房','私領域在後段：浴室、次臥、更衣室、主臥','點門、抽屜、床都能打開；右上可調日照與夜間']},
  entry:{en:'Entrance',t:'玄關',lines:['電子鎖大門，往內推開','玄關高櫃與上下小櫃，下櫃有掛勾','踢腳板與平台都留有插座','進門左手邊就是廚房與電器櫃']},
- living:{en:'Living',t:'客廳',lines:['LG 65 吋 QNED86 壁掛電視（OLW480B 壁掛架）','Samsung HW-QS700F 聲霸＋重低音','三人座電動沙發，點一下就能躺平','拱門層板燈帶、拍拍門，沙發旁木作平台','天花 8 盞 9.5 公分崁燈']},
- kitchen:{en:'Kitchen',t:'廚房',lines:['櫻花 EG2200AG IH 爐＋R3500DL 隱藏式抽油煙機','Panasonic 610L 四門冰箱','電器櫃：三層拉盤＋微波爐、抽拉式腳踏','烘碗機、廚事寶 K90 鐵胃、Culligan 淨水器']},
- balcony:{en:'Service Balcony',t:'工作陽台',lines:['LG 洗脫烘 WD-S18NDB＋下層迷你洗 LWP25N24','怡心 EL-6545H 電熱水器','四片摺疊門，寬 92 公分、高 192 公分','洗衣機雙插座離地 120 公分','吸頂燈一盞']},
+ living:{en:'Living',t:'客廳',lines:['LG 65 吋 QNED86 壁掛電視（OLW480B 壁掛架）','Samsung HW-QS700F 聲霸＋重低音','三人座電動沙發，點一下就能躺平','拱門層板燈帶＋米白琺瑯板（可貼磁鐵展示）、拍拍門，沙發旁木作平台','天花 8 盞 9.5 公分崁燈']},
+ kitchen:{en:'Kitchen',t:'廚房',lines:['櫻花 EG2200AG IH 爐（下方兩層抽屜）＋R3500DL 隱藏式抽油煙機','Panasonic 610L 四門冰箱','電器櫃：三層拉盤＋微波爐、抽拉式腳踏','BOSCH 45 公分洗碗機 SPS4IMW00X、廚事寶 K90 鐵胃、Culligan 淨水器']},
+ balcony:{en:'Service Balcony',t:'工作陽台',lines:['LG 洗脫烘 WD-S18NDB＋下層迷你洗 LWP25N24','怡心 EL-6545H 電熱水器','四片摺疊門，寬 92 公分、高 192 公分，往西側牆收','洗衣機雙插座離地 120 公分','吸頂燈一盞']},
  bath:{en:'Bathroom',t:'浴室',lines:['三門鏡櫃，延伸到馬桶上方增加收納','浴櫃兩層抽屜','淋浴拉門、阿拉斯加 968SKP 暖風機','電熱毛巾架、免治馬桶都有專用插座']},
  hall:{en:'Hallway',t:'走道',lines:['寬約 92 公分，串連浴室、次臥、主臥與更衣室','次臥下櫃改由走道拿取，外觀與牆同色、只留細縫','左門：投衣口＋髒衣籃（可拉出），旁邊死角三層收納盒','右側：大抽屜（附餐具內抽）＋腳踏凳（重力止鎖輪），共用 V 溝把手','腰帶線收邊條壓住櫃頂縫；走道插座需移位']},
  guest:{en:'Guest Room',t:'次臥',lines:['側掀式掀床，床下整片收納','靠牆收納櫃：上櫃 95、開放格 40、下櫃 100（公分）','下櫃改由走道拿取：投衣口＋髒衣籃、大抽屜（附餐具內抽）、腳踏凳','死角三層收納盒可往門口拉出：上洗衣補充包、中衛生紙、下毛巾床單']},
