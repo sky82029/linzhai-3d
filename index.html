@@ -178,6 +178,7 @@ const ROOMS=[
  {id:'kitchen',name:'廚房',e:[0.35,1.75],l:[-1.0,0.9,1.0]},
  {id:'balcony',name:'工作陽台',e:[-0.7,2.7],l:[-0.95,4.4,1.0]},
  {id:'bath',name:'浴室',e:[1.15,4.95],l:[-0.1,4.3,1.3]},
+ {id:'hall',name:'走道',e:[1.58,3.95],l:[2.42,4.8,0.55]},
  {id:'guest',name:'次臥',e:[2.85,3.4],l:[4.6,5.3,0.8]},
  {id:'dress',name:'更衣室',e:[1.9,6.2],l:[0.6,7.6,1.2]},
  {id:'master',name:'主臥',e:[2.6,6.2],l:[3.9,8.4,1.0]},
@@ -436,7 +437,7 @@ let HOVER=[];
 // ── 空間資料：平面圖矩形（Blender 座標 x0,y0,x1,y1）與介紹
 const MAP={entry:[0.05,0.06,2.5,2.96],kitchen:[-1.42,0.31,0.05,2.96],living:[2.5,0.06,4.84,2.96],balcony:[-1.5,2.96,-0.29,4.86],bath:[-0.17,3.02,1.38,5.37],
  guest:[2.54,3.07,5.02,5.83],dress:[-0.1,5.45,1.4,8.54],master:[1.4,5.95,4.84,8.54],mbal:[0.96,8.6,4.09,9.73]};
-const HALL=[1.38,2.96,2.54,5.95];
+const HALL=[1.38,2.96,2.54,5.95];MAP.hall=HALL;
 const PING=3.3058,area=r=>(r[2]-r[0])*(r[3]-r[1]);
 const INFO={
  all:{en:'Overview',t:'全屋',lines:['兩房兩廳一衛，加工作陽台與主臥陽台','公共區在前段：玄關、客餐廳、廚房','私領域在後段：浴室、次臥、更衣室、主臥','點門、抽屜、床都能打開；右上可調日照與夜間']},
@@ -445,6 +446,7 @@ const INFO={
  kitchen:{en:'Kitchen',t:'廚房',lines:['櫻花 EG2200AG IH 爐＋R3500DL 隱藏式抽油煙機','Panasonic 610L 四門冰箱','電器櫃：三層拉盤＋微波爐、抽拉式腳踏','烘碗機、廚事寶 K90 鐵胃、Culligan 淨水器']},
  balcony:{en:'Service Balcony',t:'工作陽台',lines:['LG 洗脫烘 WD-S18NDB＋下層迷你洗 LWP25N24','怡心 EL-6545H 電熱水器','四片摺疊門，寬 92 公分、高 192 公分','洗衣機雙插座離地 120 公分','吸頂燈一盞']},
  bath:{en:'Bathroom',t:'浴室',lines:['三門鏡櫃，延伸到馬桶上方增加收納','浴櫃兩層抽屜','淋浴拉門、阿拉斯加 968SKP 暖風機','電熱毛巾架、免治馬桶都有專用插座']},
+ hall:{en:'Hallway',t:'走道',lines:['寬約 92 公分，串連浴室、次臥、主臥與更衣室','次臥下櫃改由走道拿取，外觀與牆同色、只留細縫','左門：投衣口＋髒衣籃（可拉出），旁邊死角三層收納盒','右側：大抽屜（附餐具內抽）＋腳踏凳（重力止鎖輪），共用 V 溝把手','腰帶線收邊條壓住櫃頂縫；走道插座需移位']},
  guest:{en:'Guest Room',t:'次臥',lines:['側掀式掀床，床下整片收納','靠牆收納櫃：上櫃 95、開放格 40、下櫃 100（公分）','下櫃改由走道拿取：投衣口＋髒衣籃、大抽屜（附餐具內抽）、腳踏凳','死角三層收納盒可往門口拉出：上洗衣補充包、中衛生紙、下毛巾床單']},
  dress:{en:'Walk-in Closet',t:'更衣室',lines:['燈帶衣櫃與開放層架','收納盒層板、轉角櫃','梳妝台，旁有資訊插座','掃拖機器人追覓 X60 基站']},
  master:{en:'Master Bedroom',t:'主臥',lines:['後掀式掀床，床下整片收納','床頭平台與暗藏燈條','三扇落地窗，可左右推開','天花 3 盞崁燈，窗簾盒收邊']},
@@ -452,7 +454,7 @@ const INFO={
 // ── 介紹卡
 const infoEl=document.getElementById('info'),infoBody=document.getElementById('infoBody');let infoT;
 function showInfo(id){const d=INFO[id];if(!d)return;
-  const a=id==='all'?Object.values(MAP).reduce((s,r)=>s+area(r),0)+area(HALL):area(MAP[id]);
+  const a=id==='all'?Object.values(MAP).reduce((s,r)=>s+area(r),0):area(MAP[id]);
   infoBody.innerHTML=`<div class="eyebrow">${d.en}</div><h2>${d.t}</h2><div class="meta">約 ${(a/PING).toFixed(1)} 坪 ‧ ${a.toFixed(1)} m²</div><ul>${d.lines.map(x=>`<li>${x}</li>`).join('')}</ul><div class="src">面積依 3D 模型估算，僅供參考</div>`;
   infoEl.classList.remove('off');clearTimeout(infoT);
   if(innerWidth<=640)infoT=setTimeout(()=>infoEl.classList.add('off'),7000)}
@@ -490,7 +492,7 @@ function glow(){const now=performance.now();const amt=new Map();
     for(const m of ms){if(v){m.emissive.copy(hl);m.emissiveIntensity=v}else{m.emissive.copy(m.userData.e0);m.emissiveIntensity=m.userData.i0}}
     o.userData._lit=!!v}}
 // ── 自動導覽
-const TOUR=['entry','living','kitchen','balcony','bath','guest','dress','master','mbal','all'],tourBtn=document.getElementById('tourBtn'),bar=document.getElementById('tourBar');
+const TOUR=['entry','living','kitchen','balcony','bath','hall','guest','dress','master','mbal','all'],tourBtn=document.getElementById('tourBtn'),bar=document.getElementById('tourBar');
 let tour=null;const DWELL=5200;
 function setTourBtn(on){tourBtn.setAttribute('aria-pressed',on);tourBtn.querySelector('.ic').textContent=on?'❚❚':'▶︎';tourBtn.querySelector('.tx').textContent=on?'停止導覽':'自動導覽';tourBtn.setAttribute('aria-label',on?'停止導覽':'自動導覽')}
 function startTour(){tour={i:0,phase:'fly',t0:0};setTourBtn(true);pick(TOUR[0],false,true)}
