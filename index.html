@@ -30,6 +30,7 @@ header p{margin:0;font-size:12.5px;color:var(--soft);letter-spacing:.12em}
 #tools{position:fixed;top:20px;right:20px;display:flex;gap:2px;padding:4px;border-radius:4px}
 #tools button{border:0;background:none;color:var(--ink);font:400 13px/1 "Noto Sans TC",sans-serif;letter-spacing:.2em;padding:11px 14px;min-height:40px;cursor:pointer;border-radius:3px}
 #tools button:hover{background:var(--line)}
+#tools button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 #tools button:focus-visible,nav button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:0;padding:6px;border-radius:999px;max-width:calc(100vw - 24px);overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;box-shadow:0 10px 30px -12px rgba(40,28,18,.28)}
 nav::-webkit-scrollbar{display:none}
@@ -137,7 +138,7 @@ nav .grp{flex:none;align-self:center;padding:0 6px 0 6px;font:italic 400 11px/1.
 <body>
 <div id="view"></div><div id="tourBar" aria-hidden="true"></div>
 <header class="glass"><div class="eyebrow">Xinzhuang Residence</div><h1>新莊家宅<span>3D 導覽</span></h1><hr><p>點下方空間或左下平面圖開始參觀</p></header>
-<div id="tools" class="glass"><button type="button" id="tourBtn" aria-pressed="false"><span class="ic">▶&#xFE0E;</span><span class="tx">自動導覽</span></button><button type="button" id="doorsBtn"><span class="ic">◫</span><span class="tx">全部打開</span></button><button type="button" id="sunBtn" aria-expanded="true" aria-controls="clock"><span class="ic">☼</span><span class="tx">日照</span></button><button type="button" id="helpBtn" aria-label="操作說明"><span class="ic">?</span></button></div>
+<div id="tools" class="glass"><button type="button" id="planBtn" aria-label="切換走道櫃方案，目前方案 B"><span class="ic">⇄</span><span class="tx">方案 B</span></button><button type="button" id="walkBtn" aria-pressed="false" aria-label="漫遊模式：點地面或箭頭移動"><span class="ic">⇡</span><span class="tx">漫遊</span></button><button type="button" id="tourBtn" aria-pressed="false"><span class="ic">▶&#xFE0E;</span><span class="tx">自動導覽</span></button><button type="button" id="doorsBtn"><span class="ic">◫</span><span class="tx">全部打開</span></button><button type="button" id="sunBtn" aria-expanded="true" aria-controls="clock"><span class="ic">☼</span><span class="tx">日照</span></button><button type="button" id="helpBtn" aria-label="操作說明"><span class="ic">?</span></button></div>
 <section id="clock" class="glass" aria-label="日照模擬"><div class="row"><span class="lbl">日照</span><output id="tval">12:00</output><button type="button" id="play" aria-pressed="false" aria-label="自動播放時間">▶&#xFE0E;</button><span id="tstate"></span></div><input id="tslider" type="range" min="5" max="23.5" step="any" value="12" aria-label="時間"><div class="row seg" role="group" aria-label="季節"><button type="button" data-d="172">夏至</button><button type="button" data-d="80" aria-pressed="true">春秋分</button><button type="button" data-d="355">冬至</button><button type="button" id="now">現在</button></div></section>
 <section id="map" class="glass" aria-label="平面圖"><button type="button" id="mapHead" aria-expanded="true"><span class="lbl">Plan</span><span>平面圖</span></button><svg id="mapSvg" role="group" aria-label="點房間切換"></svg></section>
 <aside id="info" class="glass" aria-live="polite"><button type="button" id="infoClose" aria-label="收起介紹">×</button><div id="infoBody"></div></aside>
@@ -306,6 +307,7 @@ addEventListener('resize',()=>moveInd(BTNS.find(b=>b.getAttribute('aria-pressed'
 document.fonts&&document.fonts.ready.then(()=>moveInd(BTNS.find(b=>b.getAttribute('aria-pressed')==='true')));
 function pick(id,instant,fromTour){
   const r=ROOMS.find(x=>x.id===id)||ROOMS[0];
+  if(WALK&&(!r.e||fromTour))setWalk(false);
   for(const b of BTNS)b.setAttribute('aria-pressed',b.id==='r-'+r.id);
   const cur=BTNS.find(b=>b.id==='r-'+r.id);moveInd(cur);cur.scrollIntoView({inline:'nearest',block:'nearest',behavior:instant?'auto':'smooth'});
   go(r,instant);
@@ -364,7 +366,18 @@ new GLTFLoader().parse(bin,'',g=>{
 },()=>{document.getElementById('load').textContent='模型載入失敗，請重新整理頁面'});
 
 // ── 門、抽屜、掀床開關 ──
-const ACT=[];let ROOT=null;
+const ACT=[],PLANS={};let ROOT=null;
+function shown(o){while(o){if(!o.visible)return false;o=o.parent}return true}
+const planBtn=document.getElementById('planBtn');
+function setPlan(p,quiet){PLAN=p;
+  for(const k in PLANS)for(const o of PLANS[k])o.visible=(k===p);
+  for(const o of ACT)if(!shown(o)){o.userData._to=0;o.userData._t=0;pose(o)}
+  HOVER=[];applyPlanText();
+  planBtn.querySelector('.tx').textContent='方案 '+p;
+  planBtn.setAttribute('aria-label','切換走道櫃方案，目前方案 '+p);
+  if(INFO_CUR==='hall'||INFO_CUR==='guest')showInfo(INFO_CUR);
+  if(!quiet){syncDoors();toast('方案 '+p,p==='A'?'死角側拉櫃':'主臥側開門')}}
+planBtn.onclick=()=>setPlan(PLAN==='A'?'B':'A');
 const AX=[new THREE.Vector3(1,0,0),new THREE.Vector3(0,0,-1),new THREE.Vector3(0,1,0)];
 function setupMotion(root){
   ROOT=root;
@@ -372,6 +385,8 @@ function setupMotion(root){
     u._q=o.quaternion.clone();u._p=o.position.clone();u._t=0;u._to=0;
     if(u['抽屜']){const v=u.open_vec||[0,0,0];u._v=new THREE.Vector3(v[0],v[2],-v[1])}
     ACT.push(o)}});
+  root.traverse(o=>{const p=o.userData&&o.userData['方案'];if(p)(PLANS[p]=PLANS[p]||[]).push(o)});
+  setPlan(PLAN,true);
   // 每個可開關物件用自己的材質副本，才能單獨發光提示
   for(const a of ACT){a.userData._mats=[];a.traverse(m=>{if(!m.isMesh)return;
     const arr=[].concat(m.material).map(x=>{if(/燈/.test(x.name)||!x.emissive)return x;const c=x.clone();c.userData.e0=x.emissive.clone();c.userData.i0=x.emissiveIntensity;a.userData._mats.push(c);return c});
@@ -388,7 +403,7 @@ const toastEl=document.getElementById('toast');let toastT;
 function toast(verb,what){toastEl.innerHTML=`<b>${verb}</b>${what}`;toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),1600)}
 function toggle(o){const ms=members(o),to=o.userData._to?0:1;for(const m of ms)m.userData._to=to;syncDoors();
   const sofa=/沙發/.test(o.userData['群組']||'');toast(sofa?(to?'躺平':'收起'):(to?'打開':'關上'),label(o))}
-function setAll(to){for(const o of ACT)o.userData._to=to;toast(to?'全部打開':'全部關上','')}
+function setAll(to){for(const o of ACT)if(shown(o))o.userData._to=to;toast(to?'全部打開':'全部關上','')}
 const doorsBtn=document.getElementById('doorsBtn');
 function syncDoors(){const any=ACT.some(o=>o.userData._to);doorsBtn.querySelector('.tx').textContent=any?'全部關上':'全部打開';doorsBtn.setAttribute('aria-label',any?'全部關上':'全部打開')}
 doorsBtn.onclick=()=>{setAll(ACT.some(o=>o.userData._to)?0:1);syncDoors()};
@@ -397,15 +412,16 @@ function hitActive(ev){if(!ROOT)return null;const r=renderer.domElement.getBound
   ptr.set((ev.clientX-r.left)/r.width*2-1,-(ev.clientY-r.top)/r.height*2+1);ray.setFromCamera(ptr,cam);
   for(const h of ray.intersectObject(ROOT,true)){const m=Array.isArray(h.object.material)?h.object.material[0]:h.object.material;
     if(m&&m.transparent&&m.opacity<0.5)continue;
-    let o=h.object;while(o&&!(o.userData['櫃門']||o.userData['抽屜']))o=o.parent;return o||null}
+    if(!shown(h.object))continue;let o=h.object;while(o&&!(o.userData['櫃門']||o.userData['抽屜']))o=o.parent;return o||null}
   return null}
 let down=null;
 renderer.domElement.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY,t:performance.now()}});
 renderer.domElement.addEventListener('pointerup',e=>{if(!down)return;const moved=Math.hypot(e.clientX-down.x,e.clientY-down.y),dt=performance.now()-down.t;down=null;
-  if(moved<6&&dt<500){const o=hitActive(e);if(o)toggle(o)}});
+  if(moved<6&&dt<500){if(WALK&&walkClick(e))return;const o=hitActive(e);if(o){toggle(o);return}if(WALK){const f=floorHit(e);if(f)walkTo(f)}}});
 let hoverPending=false;
 renderer.domElement.addEventListener('pointermove',e=>{if(e.buttons||hoverPending||e.pointerType!=='mouse')return;hoverPending=true;
-  requestAnimationFrame(()=>{hoverPending=false;const h=hitActive(e);renderer.domElement.style.cursor=h?'pointer':'';HOVER=h?members(h):[]})});
+  requestAnimationFrame(()=>{hoverPending=false;const h=hitActive(e);HOVER=h?members(h):[];let fl=null;if(WALK&&!h)fl=walkHover(e);renderer.domElement.style.cursor=(h||fl)?'pointer':''})});
+renderer.domElement.addEventListener('pointerleave',()=>{RING.visible=false});
 let lastT=performance.now();
 function stepMotion(now){const dt=Math.min(0.05,(now-lastT)/1000);lastT=now;const sp=reduce?100:1/0.6;
   for(const o of ACT){const u=o.userData;if(u._t!==u._to){u._t=u._to>u._t?Math.min(u._to,u._t+dt*sp):Math.max(u._to,u._t-dt*sp);pose(o)}}}
@@ -446,14 +462,22 @@ const INFO={
  kitchen:{en:'Kitchen',t:'廚房',lines:['櫻花 EG2200AG IH 爐（下方兩層抽屜）＋R3500DL 隱藏式抽油煙機','Panasonic 610L 四門冰箱','電器櫃：三層拉盤＋微波爐、抽拉式腳踏','BOSCH 45 公分洗碗機 SPS4IMW00X、廚事寶 K90 鐵胃、Culligan 淨水器']},
  balcony:{en:'Service Balcony',t:'工作陽台',lines:['LG 洗脫烘 WD-S18NDB＋下層迷你洗 LWP25N24','怡心 EL-6545H 電熱水器','四片摺疊門，寬 92 公分、高 192 公分，往西側牆收','洗衣機雙插座離地 120 公分','吸頂燈一盞']},
  bath:{en:'Bathroom',t:'浴室',lines:['三門鏡櫃，延伸到馬桶上方增加收納','浴櫃兩層抽屜','淋浴拉門、阿拉斯加 968SKP 暖風機','電熱毛巾架、免治馬桶都有專用插座']},
- hall:{en:'Hallway',t:'走道',lines:['寬約 92 公分，串連浴室、次臥、主臥與更衣室','次臥下櫃改由走道拿取，外觀與牆同色、只留細縫','左門：投衣口小門可點開（往內推、毛刷條、磁吸）＋無底板髒衣籃，可整個拉出','死角：側拉櫃（上下滑軌），內藏 20 公分高資料夾暗抽','右側：大抽屜（附餐具內抽）＋腳踏凳（重力止鎖輪），V 溝把手','不做腰帶線，門片與牆同色只留細縫；走道插座需移位']},
- guest:{en:'Guest Room',t:'次臥',lines:['側掀式掀床，床下整片收納','靠牆收納櫃：上櫃 95、開放格 40、下櫃 100（公分）','下櫃改由走道拿取：投衣口＋髒衣籃、大抽屜（附餐具內抽）、腳踏凳','死角三層收納盒可往門口拉出：上洗衣補充包、中衛生紙、下毛巾床單']},
+ hall:{en:'Hallway',t:'走道',lines:[]},
+ guest:{en:'Guest Room',t:'次臥',lines:[]},
  dress:{en:'Walk-in Closet',t:'更衣室',lines:['燈帶衣櫃與開放層架','收納盒層板、轉角櫃','梳妝台，旁有資訊插座','梳妝台旁衣櫃側格：V 溝門片、無底板大收納盒可拉出','側格與上櫃共 5 片活動層板，門片鉸鍊靠牆（90° 限位）','掃拖機器人追覓 X60 基站']},
  master:{en:'Master Bedroom',t:'主臥',lines:['後掀式掀床，床下整片收納','床頭平台與暗藏燈條','三扇落地窗，可左右推開','天花 3 盞崁燈，窗簾盒收邊']},
  mbal:{en:'Master Balcony',t:'主臥陽台',lines:['外推陽台，內牆白色','面向西南偏西，午後有西曬','目前淨空，保留彈性規劃','吸頂燈一盞']}};
 // ── 介紹卡
 const infoEl=document.getElementById('info'),infoBody=document.getElementById('infoBody');let infoT;
-function showInfo(id){const d=INFO[id];if(!d)return;
+const PLAN_TXT={
+ B:{hall:['寬約 92 公分，串連浴室、次臥、主臥與更衣室','目前顯示：方案 B（主臥側開門），右上角「方案」可切換 A／B','次臥下櫃整組 160 公分改由走道拿取，門片與牆同色只留細縫','靠客廳：大抽屜（附餐具內抽）＋腳踏凳（重力止鎖輪，拉出後可上掀置物）','中間：投衣口小門（往內推、毛刷條、磁吸）＋無底板髒衣籃 40×40×55，可整個拉出','靠主臥：按壓門＋2 片活動層板','不做腰帶線；走道插座需移位'],
+    guest:['側掀式掀床，床下整片收納','靠牆收納櫃：上櫃 95、開放格 40（新增插座）、下櫃 100（公分）','下櫃由走道拿取（方案 B）：大抽屜、腳踏凳、投衣口＋髒衣籃、主臥側層板櫃','次臥側只做封板，不開門']},
+ A:{hall:['寬約 92 公分，串連浴室、次臥、主臥與更衣室','目前顯示：方案 A（死角側拉櫃），右上角「方案」可切換 A／B','走道只開 100 公分，其餘維持牆面','左門：投衣口小門（往內推、毛刷條、磁吸）＋無底板髒衣籃，可整個拉出','門內死角：側拉櫃（上下滑軌），最下層約 20 公分高資料夾暗抽','右側：大抽屜（附餐具內抽）＋腳踏凳（重力止鎖輪），V 溝把手','頂部感應燈條；不做腰帶線'],
+    guest:['側掀式掀床，床下整片收納','靠牆收納櫃：上櫃 95、開放格 40、下櫃 100（公分）','下櫃由走道拿取（方案 A）：投衣口＋髒衣籃、大抽屜、腳踏凳','死角做側拉櫃：毛巾床單、衛生紙，最下層隱藏資料夾抽']}};
+let PLAN='B',INFO_CUR=null;
+function applyPlanText(){INFO.hall.lines=PLAN_TXT[PLAN].hall;INFO.guest.lines=PLAN_TXT[PLAN].guest}
+applyPlanText();
+function showInfo(id){INFO_CUR=id;const d=INFO[id];if(!d)return;
   const a=id==='all'?Object.values(MAP).reduce((s,r)=>s+area(r),0):area(MAP[id]);
   infoBody.innerHTML=`<div class="eyebrow">${d.en}</div><h2>${d.t}</h2><div class="meta">約 ${(a/PING).toFixed(1)} 坪 ‧ ${a.toFixed(1)} m²</div><ul>${d.lines.map(x=>`<li>${x}</li>`).join('')}</ul><div class="src">面積依 3D 模型估算，僅供參考</div>`;
   infoEl.classList.remove('off');clearTimeout(infoT);
@@ -484,7 +508,7 @@ function updateMap(){const x=cam.position.x,y=-cam.position.z,inside=x>MX0&&x<MX
   me.setAttribute('transform',`translate(${x} ${sy(y)}) rotate(${ang})`)}
 // ── 進房間時，可開關的東西微微發光
 let pulse=null;const hl=new THREE.Color(0xffb870),wp=new THREE.Vector3();
-function pulseNear(){if(!ACT.length)return;const near=ACT.filter(o=>{o.getWorldPosition(wp);return wp.distanceTo(cam.position)<4.2});pulse={t0:performance.now(),list:near}}
+function pulseNear(){if(!ACT.length)return;const near=ACT.filter(o=>{if(!shown(o))return false;o.getWorldPosition(wp);return wp.distanceTo(cam.position)<4.2});pulse={t0:performance.now(),list:near}}
 function glow(){const now=performance.now();const amt=new Map();
   if(pulse){const k=(now-pulse.t0)/1800;if(k>=1){pulse=null}else{const v=0.55*Math.sin(Math.PI*Math.min(1,k*2%1))*(k<1?1:0);for(const o of pulse.list)amt.set(o,Math.max(amt.get(o)||0,v))}}
   for(const o of HOVER)amt.set(o,Math.max(amt.get(o)||0,0.32));
@@ -525,9 +549,63 @@ guide.addEventListener('keydown',e=>{if(e.key!=='Tab')return;const f=[...guide.q
 let seen=false;try{seen=localStorage.getItem('xz_guide_seen')==='1'}catch(e){}
 UXREADY=true;{const cur=BTNS.find(x=>x.getAttribute('aria-pressed')==='true');onPick(ROOMS.find(r=>'r-'+r.id===cur.id)||ROOMS[0],true)}
 const ease=x=>x<.5?2*x*x:1-(-2*x+2)**2/2;
+// ── 漫遊模式：人眼高度，點地面或地上箭頭移動（像街景）──
+var WALK=false;const walkBtn=document.getElementById('walkBtn');
+const WG=new THREE.Group();WG.visible=false;scene.add(WG);
+function chevron(){const sh=new THREE.Shape();sh.moveTo(0,0.2);sh.lineTo(0.26,-0.06);sh.lineTo(0.17,-0.13);sh.lineTo(0,0.05);sh.lineTo(-0.17,-0.13);sh.lineTo(-0.26,-0.06);sh.closePath();
+  const o=new THREE.Object3D(),g=new THREE.ShapeGeometry(sh);
+  const shadow=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0.28,depthWrite:false,depthTest:false}));shadow.rotation.x=-Math.PI/2;shadow.position.set(0.012,0.004,0.016);shadow.renderOrder=998;shadow.scale.setScalar(1.06);
+  const face=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.92,depthWrite:false,depthTest:false}));face.rotation.x=-Math.PI/2;face.position.y=0.008;face.renderOrder=999;
+  const hit=new THREE.Mesh(new THREE.CircleGeometry(0.34,20),new THREE.MeshBasicMaterial({visible:false}));hit.rotation.x=-Math.PI/2;
+  o.add(shadow,face,hit);o.userData.face=face;o.userData.hit=hit;return o}
+const FWD=chevron(),BACK=chevron();WG.add(FWD,BACK);
+const RING=new THREE.Mesh(new THREE.RingGeometry(0.15,0.2,40),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.85,depthWrite:false}));
+RING.rotation.x=-Math.PI/2;RING.visible=false;RING.renderOrder=6;scene.add(RING);
+const STEP=1.0,wv=new THREE.Vector3(),wv2=new THREE.Vector3(),GROUND=new THREE.Plane(new THREE.Vector3(0,1,0),-0.01),wray=new THREE.Raycaster();
+function fwdDir(){cam.getWorldDirection(wv);wv.y=0;if(wv.lengthSq()<1e-6)wv.set(0,0,-1);return wv.normalize().clone()}
+function solid(h){const m=Array.isArray(h.object.material)?h.object.material[0]:h.object.material;return !(m&&m.transparent&&m.opacity<0.5)&&shown(h.object)}
+// 前方可以走多遠（碰到牆、櫃子前 30 公分停）
+function clearDist(dir,max){if(!ROOT)return max;let d=max+0.3;
+  for(const hgt of [0.3,0.9,1.5]){wray.set(new THREE.Vector3(cam.position.x,hgt,cam.position.z),dir);wray.far=max+0.3;
+    for(const h of wray.intersectObject(ROOT,true)){if(!solid(h))continue;d=Math.min(d,h.distance);break}}
+  return Math.max(0,d-0.3)}
+function floorHit(ev){if(!ROOT)return null;const r=renderer.domElement.getBoundingClientRect();
+  ptr.set((ev.clientX-r.left)/r.width*2-1,-(ev.clientY-r.top)/r.height*2+1);ray.setFromCamera(ptr,cam);
+  for(const h of ray.intersectObject(ROOT,true)){if(!solid(h))continue;
+    if(h.point.y<0.15&&h.face){wv2.copy(h.face.normal).transformDirection(h.object.matrixWorld);if(wv2.y>0.7)return h.point.clone()}
+    return null}
+  return null}
+function walkHover(e){const p=floorHit(e);RING.visible=!!p;if(p)RING.position.set(p.x,p.y+0.012,p.z);return p}
+function walkTo(p){const dir=new THREE.Vector3(p.x-cam.position.x,0,p.z-cam.position.z);let dist=dir.length();if(dist<0.05)return;dir.normalize();
+  const ok=clearDist(dir,dist);if(ok<0.15){toast('前方有障礙','');return}
+  moveBy(dir,ok)}
+function moveBy(dir,dist){const look=ctl.target.clone().sub(cam.position),toC=cam.position.clone().addScaledVector(dir,dist);toC.y=EYE;
+  fly={t0:performance.now(),d:reduce?1:320+260*dist,fromT:ctl.target.clone(),fromC:cam.position.clone(),toT:toC.clone().add(look),toC,f0:cam.fov,f1:cam.fov,lift:0}}
+function step(sign){const dir=fwdDir().multiplyScalar(sign),ok=clearDist(dir,STEP);if(ok<0.15){toast('前方有障礙','');return}moveBy(dir,ok)}
+function walkClick(e){const r=renderer.domElement.getBoundingClientRect();
+  ptr.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ptr,cam);
+  const h=ray.intersectObjects([FWD.userData.hit,BACK.userData.hit],false)[0];if(!h)return false;
+  step(h.object===FWD.userData.hit?1:-1);return true}
+let arrowCheck=0;
+function placeArrows(now){if(!WALK)return;const f=fwdDir(),yaw=Math.atan2(-f.x,-f.z);
+  const at=(ndcY,def)=>{ray.setFromCamera(ptr.set(0,ndcY),cam);const p=new THREE.Vector3();
+    let d=ray.ray.intersectPlane(GROUND,p)?Math.hypot(p.x-cam.position.x,p.z-cam.position.z):def;return Math.min(3.2,Math.max(0.7,d))};
+  const df=at(-0.3,2.4),db=Math.min(df-0.5,at(-0.6,1.3));
+  FWD.position.set(cam.position.x+f.x*df,0.01,cam.position.z+f.z*df);FWD.rotation.y=yaw;
+  BACK.position.set(cam.position.x+f.x*db,0.01,cam.position.z+f.z*db);BACK.rotation.y=yaw+Math.PI;
+  const s=0.7+0.08*Math.min(df,3);FWD.scale.setScalar(s);BACK.scale.setScalar(s*0.9);
+  if(now-arrowCheck>250&&!fly){arrowCheck=now;
+    FWD.userData.face.material.opacity=clearDist(f,0.4)<0.15?0.3:0.92;
+    BACK.userData.face.material.opacity=clearDist(f.clone().negate(),0.4)<0.15?0.3:0.92}}
+function setWalk(on){WALK=on;walkBtn.setAttribute('aria-pressed',on);WG.visible=on;if(!on)RING.visible=false;
+  if(on){stopTour();if(cam.position.y>2.2)pick('entry');toast('漫遊','點地面或箭頭移動・拖曳轉頭・↑↓ 前進後退')}}
+walkBtn.onclick=()=>setWalk(!WALK);
+addEventListener('keydown',e=>{if(!WALK||e.target.closest&&e.target.closest('input'))return;
+  if(e.key==='ArrowUp'||e.key==='w'||e.key==='W'){e.preventDefault();step(1)}
+  else if(e.key==='ArrowDown'||e.key==='s'||e.key==='S'){e.preventDefault();step(-1)}});
 let lastMap=0;
 renderer.setAnimationLoop(now=>{
-  stepMotion(now);stepPlay(now);insideView();stepTour(now);glow();if(((now/120)|0)!==((lastMap/120)|0)){updateMap();lastMap=now}
+  stepMotion(now);stepPlay(now);placeArrows(now);insideView();stepTour(now);glow();if(((now/120)|0)!==((lastMap/120)|0)){updateMap();lastMap=now}
   if(fly){
     const k=Math.min(1,(now-fly.t0)/fly.d),e=ease(k);
     ctl.target.lerpVectors(fly.fromT,fly.toT,e);cam.position.lerpVectors(fly.fromC,fly.toC,e);cam.position.y+=Math.sin(Math.PI*e)*fly.lift;ctl.target.y+=Math.sin(Math.PI*e)*fly.lift*0.6;
